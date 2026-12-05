@@ -1,8 +1,0 @@
-bin/
-obj/
-wwwroot/
-*.db
-*.db-shm
-*.db-wal
-Dockerfile
-.dockerignore

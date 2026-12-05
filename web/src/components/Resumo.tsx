@@ -1,8 +1,8 @@
-import { ORDEM_STATUS, STATUS, idLicao, itensDoDia, statusDe } from '../status.ts'
+import { ORDEM_STATUS, STATUS, atividadesDoDia, idLicao, itensDoDia, statusDe } from '../status.ts'
 import type { Progresso, Trilha } from '../tipos.ts'
 import Secao from './Secao.tsx'
 
-// Resumo da quinzena: o que foi lido e feito, dia por dia.
+// Resumo do progresso: o que foi lido e feito, unidade por unidade.
 export default function Resumo({ trilha, progresso, irPara }: { trilha: Trilha; progresso: Progresso; irPara: (n: number, item?: string) => void }) {
   const todos = trilha.dias.flatMap(itensDoDia)
   const contagem = Object.fromEntries(ORDEM_STATUS.map((s) => [s, todos.filter((id) => statusDe(progresso, id) === s).length]))
@@ -11,12 +11,8 @@ export default function Resumo({ trilha, progresso, irPara }: { trilha: Trilha; 
     <div className="entrada space-y-16">
       <header className="space-y-4">
         <p className="font-display text-xl font-medium text-destaque">Revisão</p>
-        <h1 className="font-display text-4xl leading-[1.05] font-bold tracking-tight text-texto sm:text-6xl">
-          Resumo da quinzena
-        </h1>
-        <p className="text-lg leading-relaxed text-texto/85">
-          Os itens em "Fazendo" e "Não comecei" são os que mais valem a sua atenção antes da homologação final.
-        </p>
+        <h1 className="font-display text-4xl leading-[1.05] font-bold tracking-tight text-texto sm:text-6xl">{trilha.textos.resumo.titulo}</h1>
+        <p className="text-lg leading-relaxed text-texto/85">{trilha.textos.resumo.subtitulo}</p>
       </header>
 
       <div className="grid grid-cols-3 gap-4">
@@ -33,11 +29,11 @@ export default function Resumo({ trilha, progresso, irPara }: { trilha: Trilha; 
 
       {trilha.dias.map((d) => {
         const linhas = [
-          { id: idLicao(d), titulo: 'Lição do dia', alvo: 'licao' },
-          ...d.tarefas.map((t) => ({ id: t.id, titulo: t.titulo, alvo: `t-${t.id}` })),
+          { id: idLicao(d), titulo: 'Lição', alvo: 'licao' },
+          ...atividadesDoDia(d).map((a) => ({ id: a.id, titulo: a.titulo, alvo: a.ancora })),
         ]
         return (
-          <Secao key={d.numero} titulo={`Dia ${d.numero}: ${d.titulo}`}>
+          <Secao key={d.numero} titulo={`${trilha.textos.unidade} ${d.numero}: ${d.titulo}`}>
             <ul className="divide-y divide-borda overflow-hidden rounded-2xl border border-borda bg-superficie shadow-sm">
               {linhas.map((l) => {
                 const s = statusDe(progresso, l.id)

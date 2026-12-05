@@ -1,6 +1,8 @@
 import { Children, isValidElement, type ReactNode } from 'react'
 import ReactMarkdown, { type Components } from 'react-markdown'
+import rehypeKatex from 'rehype-katex'
 import remarkGfm from 'remark-gfm'
+import remarkMath from 'remark-math'
 import { useComparacoesFrontend } from '../preferencias.ts'
 import Codigo, { normalizarLinguagem } from './Codigo.tsx'
 
@@ -10,7 +12,8 @@ import Codigo, { normalizarLinguagem } from './Codigo.tsx'
 //   texto em Markdown...
 //   :::
 //
-// Tipos: frontend, atencao, dica, curso, resumo, pratica.
+// Tipos: frontend, atencao, dica, curso, resumo, pratica, e os de matemática: intuicao, definicao, exemplo, erro, solucao.
+// "solucao" começa fechada: o leitor tenta resolver antes de abrir. Fórmulas: $...$ (no texto) e $...$ (em destaque).
 // As caixas frontend são opcionais: o texto principal nunca depende delas, e o leitor pode escondê-las.
 
 export const ICONE_FRONTEND = 'M4 5h16v11H4zm-2 13h20v2H2zM8 9l-2 2 2 2 1-1-1-1 1-1zm8 0-1 1 1 1-1 1 1 1 2-2z'
@@ -46,6 +49,31 @@ const CAIXAS: Record<string, { rotulo: string; classe: string; icone: string }> 
     classe: 'border-destaque bg-destaque-claro',
     icone: 'M3 17.2V21h3.8l11-11-3.8-3.8zM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8 3.8 3.8z',
   },
+  intuicao: {
+    rotulo: 'A ideia',
+    classe: 'border-sky-500 bg-sky-500/10',
+    icone: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2zm0-8h-2V7h2z',
+  },
+  definicao: {
+    rotulo: 'Definição',
+    classe: 'border-violet-500 bg-violet-500/10',
+    icone: 'M4 4h16v2H4zm0 4h10v2H4zm0 4h16v2H4zm0 4h10v2H4z',
+  },
+  exemplo: {
+    rotulo: 'Exemplo resolvido',
+    classe: 'border-destaque bg-destaque-claro',
+    icone: 'M3 17.2V21h3.8l11-11-3.8-3.8zM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8 3.8 3.8z',
+  },
+  erro: {
+    rotulo: 'Erro comum',
+    classe: 'border-rose-500 bg-rose-500/10',
+    icone: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.3 12.9-1.4 1.4L12 13.4l-2.9 2.9-1.4-1.4 2.9-2.9-2.9-2.9 1.4-1.4 2.9 2.9 2.9-2.9 1.4 1.4-2.9 2.9z',
+  },
+  solucao: {
+    rotulo: 'Resolução',
+    classe: 'border-emerald-500 bg-emerald-500/10',
+    icone: 'M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z',
+  },
 }
 
 const COR_ROTULO: Record<string, string> = {
@@ -55,6 +83,11 @@ const COR_ROTULO: Record<string, string> = {
   curso: 'text-violet-700 escuro:text-violet-300',
   resumo: 'text-emerald-700 escuro:text-emerald-300',
   pratica: 'text-destaque',
+  intuicao: 'text-sky-700 escuro:text-sky-300',
+  definicao: 'text-violet-700 escuro:text-violet-300',
+  exemplo: 'text-destaque',
+  erro: 'text-rose-700 escuro:text-rose-300',
+  solucao: 'text-emerald-700 escuro:text-emerald-300',
 }
 
 type Pedaco = { tipo: 'md'; texto: string } | { tipo: 'caixa'; caixa: string; titulo: string; texto: string }
@@ -173,30 +206,80 @@ const componentes: Components = {
   },
 }
 
+const REMARK = [remarkGfm, remarkMath]
+const REHYPE = [rehypeKatex]
+
 function Markdown({ texto }: { texto: string }) {
   return (
     <div className="space-y-5">
-      <ReactMarkdown remarkPlugins={[remarkGfm]} components={componentes}>
+      <ReactMarkdown remarkPlugins={REMARK} rehypePlugins={REHYPE} components={componentes}>
         {texto}
       </ReactMarkdown>
     </div>
   )
 }
 
-function Caixa({ caixa, titulo, texto }: { caixa: string; titulo: string; texto: string }) {
+// Markdown em tamanho de corpo menor, para enunciados, alternativas, dicas e correções.
+// "linha" tira o parágrafo em volta (para caber dentro de um botão ou de uma frase).
+const componentesCompactos: Components = {
+  ...componentes,
+  p: ({ children }) => <p className="leading-relaxed">{children}</p>,
+  ul: ({ children }) => <ul className="list-disc space-y-1 pl-5 marker:text-destaque">{children}</ul>,
+  ol: ({ children }) => <ol className="list-decimal space-y-1 pl-5 marker:text-destaque">{children}</ol>,
+  h3: ({ children }) => <p className="pt-2 font-display text-lg font-bold text-texto">{children}</p>,
+  h4: ({ children }) => <p className="pt-1 font-semibold text-texto">{children}</p>,
+}
+const componentesLinha: Components = { ...componentesCompactos, p: ({ children }) => <>{children}</> }
+
+export function Md({ texto, linha }: { texto: string; linha?: boolean }) {
+  const md = (
+    <ReactMarkdown remarkPlugins={REMARK} rehypePlugins={REHYPE} components={linha ? componentesLinha : componentesCompactos}>
+      {texto}
+    </ReactMarkdown>
+  )
+  return linha ? <span>{md}</span> : <div className="space-y-3">{md}</div>
+}
+
+function Cabecalho({ caixa, titulo }: { caixa: string; titulo: string }) {
   const c = CAIXAS[caixa] ?? CAIXAS.dica
   return (
+    <span className={`flex items-center gap-2 text-sm font-semibold tracking-wide uppercase ${COR_ROTULO[caixa] ?? ''}`}>
+      <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 fill-current" aria-hidden>
+        <path d={c.icone} />
+      </svg>
+      {c.rotulo}
+      {titulo && <span className="font-display text-base font-bold tracking-normal text-texto normal-case">· {titulo}</span>}
+    </span>
+  )
+}
+
+function Caixa({ caixa, titulo, texto }: { caixa: string; titulo: string; texto: string }) {
+  const c = CAIXAS[caixa] ?? CAIXAS.dica
+  const corpo = (
+    <div className="[&_p]:text-base [&_li]:text-base [&_ul]:text-base [&_ol]:text-base">
+      <Markdown texto={texto} />
+    </div>
+  )
+
+  // a resolução fica fechada: primeiro o leitor tenta, depois confere
+  if (caixa === 'solucao') {
+    return (
+      <details className={`group rounded-xl border-l-4 px-5 py-4 ${c.classe}`}>
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 select-none">
+          <Cabecalho caixa={caixa} titulo={titulo} />
+          <span className="shrink-0 text-sm font-medium text-suave group-open:hidden">Tentei, quero ver ▸</span>
+        </summary>
+        <div className="mt-3">{corpo}</div>
+      </details>
+    )
+  }
+
+  return (
     <aside className={`space-y-3 rounded-xl border-l-4 px-5 py-4 ${c.classe}`}>
-      <p className={`flex items-center gap-2 text-sm font-semibold tracking-wide uppercase ${COR_ROTULO[caixa] ?? ''}`}>
-        <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden>
-          <path d={c.icone} />
-        </svg>
-        {c.rotulo}
-        {titulo && <span className="font-display text-base font-bold tracking-normal text-texto normal-case">· {titulo}</span>}
+      <p>
+        <Cabecalho caixa={caixa} titulo={titulo} />
       </p>
-      <div className="[&_p]:text-base [&_li]:text-base [&_ul]:text-base [&_ol]:text-base">
-        <Markdown texto={texto} />
-      </div>
+      {corpo}
     </aside>
   )
 }

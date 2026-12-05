@@ -1,4 +1,4 @@
-import type { Dia, Progresso, Status, Tarefa } from './tipos.ts'
+import type { Dia, Progresso, Status } from './tipos.ts'
 
 export const STATUS: Record<Status, { rotulo: string; ponto: string }> = {
   NaoComecei: { rotulo: 'Não comecei', ponto: 'bg-borda' },
@@ -13,7 +13,19 @@ export const statusDe = (progresso: Progresso, id: string): Status => progresso[
 // A lição de cada dia também conta como um item: "li a lição inteira".
 export const idLicao = (dia: Dia) => `licao-${dia.numero}`
 
-export const itensDoDia = (dia: Dia) => [idLicao(dia), ...dia.tarefas.map((t) => t.id)]
+// Tarefas (projeto) e exercícios (com correção) têm o mesmo papel no progresso.
+export interface Atividade {
+  id: string
+  titulo: string
+  ancora: string // id do elemento na página
+}
+
+export const atividadesDoDia = (dia: Dia): Atividade[] => [
+  ...dia.tarefas.map((t) => ({ id: t.id, titulo: t.titulo, ancora: `t-${t.id}` })),
+  ...(dia.exercicios ?? []).map((e) => ({ id: e.id, titulo: e.titulo, ancora: `t-${e.id}` })),
+]
+
+export const itensDoDia = (dia: Dia) => [idLicao(dia), ...atividadesDoDia(dia).map((a) => a.id)]
 
 export const contarConcluidos = (ids: string[], progresso: Progresso) =>
   ids.filter((id) => statusDe(progresso, id) === 'Concluido').length
@@ -25,17 +37,24 @@ export function pctDia(dia: Dia, progresso: Progresso) {
 
 export interface Proximo {
   dia: Dia
-  tarefa: Tarefa | null // null = o próximo passo é ler a lição
+  atividade: Atividade | null // null = o próximo passo é ler a lição
 }
 
 // O que fazer agora: primeiro algo em andamento; senão, o primeiro item não começado (lição antes das tarefas).
 export function proximoPasso(dias: Dia[], progresso: Progresso): Proximo | null {
   const todos = dias.flatMap((d) => [
-    { dia: d, tarefa: null, id: idLicao(d) },
-    ...d.tarefas.map((t) => ({ dia: d, tarefa: t, id: t.id })),
+    { dia: d, atividade: null, id: idLicao(d) },
+    ...atividadesDoDia(d).map((a) => ({ dia: d, atividade: a, id: a.id })),
   ])
   const achado =
     todos.find((x) => statusDe(progresso, x.id) === 'Fazendo') ??
     todos.find((x) => statusDe(progresso, x.id) === 'NaoComecei')
-  return achado ? { dia: achado.dia, tarefa: achado.tarefa } : null
+  return achado ? { dia: achado.dia, atividade: achado.atividade } : null
+}
+
+// Unidades pedidas antes desta que ainda não foram concluídas (lição lida e todos os itens feitos).
+export function requisitosPendentes(dia: Dia, dias: Dia[], progresso: Progresso): Dia[] {
+  return (dia.requisitos ?? [])
+    .map((n) => dias.find((d) => d.numero === n))
+    .filter((d): d is Dia => !!d && statusDe(progresso, idLicao(d)) !== 'Concluido')
 }

@@ -84,6 +84,9 @@ await Semente.CriarBancoAsync(app.Services);
 
 app.UseDefaultFiles();
 app.UseStaticFiles();
+// O roteamento precisa vir depois dos arquivos estáticos: sem isso, a rota de fallback abaixo
+// captura também /assets/*.js e o navegador recebe o index.html no lugar do script.
+app.UseRouting();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();

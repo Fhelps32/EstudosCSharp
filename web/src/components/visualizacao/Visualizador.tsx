@@ -1,5 +1,7 @@
 import { useEffect, useState, type ComponentType, type KeyboardEvent, type ReactNode } from 'react'
+import katex from 'katex'
 import { colorir } from '../Codigo.tsx'
+import { Md } from '../Licao.tsx'
 
 const ICONES = {
   inicio: 'M6 5h2v14H6zm3.5 7L18 5v14z',
@@ -57,9 +59,12 @@ interface Props<E> {
   codigo: string
   passos: Passo<E>[]
   Estado: ComponentType<{ estado: E }>
+  // explicação de cada passo em Markdown (com fórmulas); desligado por padrão porque $ aparece em código C#
+  textoMd?: boolean
 }
 
 // Mostra um código rodando passo a passo: a linha atual acesa em cima e o "estado" desenhado embaixo.
+// Com linguagem="tex", cada linha é uma fórmula (KaTeX): serve para acompanhar uma conta passo a passo.
 export default function Visualizador<E>({
   titulo,
   descricao,
@@ -68,6 +73,7 @@ export default function Visualizador<E>({
   codigo,
   passos,
   Estado,
+  textoMd,
 }: Props<E>) {
   const [atual, setAtual] = useState(0)
   const [tocando, setTocando] = useState(false)
@@ -112,7 +118,7 @@ export default function Visualizador<E>({
         {/* código com a linha atual acesa */}
         <div className="border-b border-codigo-borda bg-codigo py-4">
           <p className="mb-2 px-5 font-mono text-xs text-[#9a9db0]">{rotuloCodigo}</p>
-          <pre className="overflow-x-auto font-mono text-[0.8rem] leading-[1.9] text-[#e8e8f0]">
+          <pre className={`overflow-x-auto text-[#e8e8f0] ${linguagem === 'tex' ? 'text-[0.95rem] leading-[2.6]' : 'font-mono text-[0.8rem] leading-[1.9]'}`}>
             {linhas.map((l, i) => (
               <div
                 key={i}
@@ -125,7 +131,11 @@ export default function Visualizador<E>({
                 />
                 <span className="w-10 shrink-0 pr-3 text-right text-[#5c5f72] select-none">{i + 1}</span>
                 {/* linha vazia ganha um espaço para não perder a altura */}
-                <code>{l === '' ? ' ' : colorir(l, linguagem)}</code>
+                {linguagem === 'tex' ? (
+                  <span className="whitespace-nowrap" dangerouslySetInnerHTML={{ __html: l === '' ? '&nbsp;' : tex(l) }} />
+                ) : (
+                  <code>{l === '' ? ' ' : colorir(l, linguagem)}</code>
+                )}
               </div>
             ))}
           </pre>
@@ -137,7 +147,7 @@ export default function Visualizador<E>({
             <Estado estado={passo.estado} />
           </div>
           <p key={atual} className="entrada rounded-xl border-l-4 border-destaque bg-destaque-claro px-4 py-3 leading-relaxed text-texto">
-            {passo.texto}
+            {textoMd ? <Md linha texto={passo.texto} /> : passo.texto}
           </p>
         </div>
       </div>
@@ -179,6 +189,13 @@ export default function Visualizador<E>({
       </div>
     </div>
   )
+}
+
+// fórmula de uma linha; texto nosso (não vem do usuário), então pode ir como HTML
+const cacheTex = new Map<string, string>()
+function tex(l: string) {
+  if (!cacheTex.has(l)) cacheTex.set(l, katex.renderToString(l, { throwOnError: false }))
+  return cacheTex.get(l)!
 }
 
 // Peças reaproveitadas pelos desenhos de estado

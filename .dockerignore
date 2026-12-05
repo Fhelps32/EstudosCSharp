@@ -1,0 +1,17 @@
+.git
+.vs
+.vercel
+**/node_modules
+**/bin
+**/obj
+api/wwwroot
+web/dist
+**/*.db
+**/*.db-shm
+**/*.db-wal
+# senhas e outros arquivos locais nunca entram na imagem
+**/*.local.txt
+Dockerfile
+.dockerignore
+render.yaml
+README.md

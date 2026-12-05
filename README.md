@@ -1,18 +1,24 @@
-# EstudosCSharp: EF Core em 14 dias
+# EstudosCSharp: site de estudos em trilhas
 
-Site de estudos com o mesmo formato do [estudos-algoritmos](https://github.com/euKauatf/estudos-algoritmos), feito em **React + Vite + TypeScript** com uma **API ASP.NET Core** para login e progresso.
+Site de estudos com o mesmo formato do [estudos-algoritmos](https://github.com/euKauatf/estudos-algoritmos), feito em **React + Vite + TypeScript** com uma **API ASP.NET Core** para login e progresso. O conteúdo é organizado em **trilhas**; a ativa é escolhida em `web/src/trilhas/index.ts`.
 
-O plano tem 14 dias, de 6h ou mais cada:
+## Trilha ativa: Probabilidade e Estatística (2º bimestre)
 
-| Dias | Assunto |
+Oito tópicos, montados a partir do material do professor (Aulas 7 a 10, Exercícios de Probabilidades e a lista do bimestre):
+
+| Módulo | Tópicos |
 |---|---|
-| 1 | C# para quem vem do TypeScript |
-| 2 a 8 | EF Core: DbContext, mapeamento, relacionamentos, consultas, rastreamento, migrations |
-| 9 e 10 | Clean Architecture: camadas, DI, domínio rico, casos de uso, DTOs, testes |
-| 11 e 12 | ASP.NET Core Web API e consumo pelo React |
-| 13 e 14 | Transações, concorrência, recursos do banco, SQL próprio e a entrega final |
+| Dispersão | 1 Tabelas, média e separatrizes · 2 Amplitude, variância, desvio padrão e CV · 3 Dispersão em tabelas de frequência |
+| Probabilidade | 4 Espaço amostral e eventos · 5 Contagem · 6 Regras: complementar, soma e produto |
+| Distribuições | 7 Variáveis aleatórias e valor esperado · 8 Distribuição binomial |
 
-Cada dia tem um roteiro de horários, a lição (Markdown), um teste rápido, as aulas correspondentes do curso do Macoratti, leituras e as tarefas do projeto **OficinaPro**. As tarefas trazem só requisitos e critérios de aceite, sem solução. Sete dias têm uma visualização passo a passo ("Veja funcionando").
+Cada tópico tem prioridade para a prova (fundamental, importante ou complementar), pré-requisitos, roteiro, lição com fórmulas (KaTeX) e exemplos resolvidos em 8 passos, uma visualização interativa, teste rápido, exercícios básicos, intermediários e avançados com correção automática (dicas progressivas, resolução comentada e diagnóstico dos erros comuns) e a indicação de onde o assunto está no material do professor.
+
+Fora dos tópicos ficam a **Lista do professor** (as 47 questões, comentadas), a **Revisão final** (formulário com condições de uso, guia "qual método usar", erros comuns e erratas do material) e o **Simulado** (20 questões mistas, corrigidas na entrega). A página inicial mostra a contagem até a prova e um plano de estudo dia a dia.
+
+## Trilha anterior: EF Core em 14 dias
+
+Continua em `web/src/trilhas/efcore-14-dias/`: 14 dias de C#, EF Core, Clean Architecture e Web API, com as tarefas do projeto **OficinaPro**. Para voltar a ela, troque `trilhaAtiva` em `web/src/trilhas/index.ts`.
 
 ## Estrutura
 
@@ -22,6 +28,12 @@ api/                     ASP.NET Core 10 (Minimal API) + EF Core
   Dados/                 EstudosContext, seed de usuários, conversão do DATABASE_URL
   Endpoints/             /api/auth/* e /api/progresso/*
 web/                     React 19 + Vite 6 + Tailwind 4
+  src/components/         páginas e peças comuns (lição com KaTeX, exercício com correção, quiz...)
+  src/trilhas/probest-bimestre-2/
+    topicos/topicoNN.ts  dados de cada tópico (roteiro, quiz, exercícios, material, glossário)
+    licoes/topico-NN.md  a lição de cada tópico
+    visualizacoes/       uma visualização por tópico
+    paginas/             lista do professor, revisão final e simulado
   src/trilhas/efcore-14-dias/
     dias/diaNN.ts        dados de cada dia (roteiro, quiz, tarefas, glossário)
     licoes/dia-NN.md     a lição de cada dia
@@ -64,11 +76,42 @@ Copie o hash para `UsuariosIniciais` no `appsettings.json`. O seed só cria usu�
 
 ## Hospedagem
 
-Mesmo esquema do site original: a API vai num container (o `api/Dockerfile` está pronto para o Render) com PostgreSQL informado na variável `DATABASE_URL`, e o front pode ir para a Vercel (com `VERCEL` definido, o build sai em `web/dist`). Para isso, falta criar um `vercel.json` com o rewrite de `/api/*` para a URL da API, porque o cookie de login é `SameSite=Strict` e precisa da mesma origem.
+Tudo de graça e sem cartão:
 
-## Adicionando ou editando um dia
+- O **Render** roda um serviço só, com site e API juntos. O `Dockerfile` da raiz compila o `web/` dentro do `api/wwwroot`. Como o site e a API ficam no mesmo endereço, o cookie de login (`SameSite=Strict`) funciona sem configuração extra.
+- O banco é um **PostgreSQL do Neon**, informado na variável `DATABASE_URL`. O disco do Render é apagado a cada reinício, então o SQLite não serve lá.
 
-1. Lição em `licoes/dia-NN.md`. Títulos `##` viram o índice da lição; caixas com `:::frontend`, `:::atencao`, `:::dica`, `:::curso`, `:::resumo` e `:::pratica`; blocos de código aceitam um título depois da linguagem (```` ```csharp Program.cs ````).
-2. Dados em `dias/diaNN.ts`, registrados em `dias/index.ts`.
-3. Visualização (opcional) em `visualizacoes/`, registrada em `visualizacoes/index.ts` com o número do dia.
+O `render.yaml` descreve o serviço: plano free, região Virginia e checagem de saúde em `/api/saude`.
+
+### Publicar pela primeira vez
+
+1. **Código no GitHub.** O Render publica a partir do repositório, então faça o commit e o push para a `main`. A sua conta do GitHub precisa ter acesso ao repositório.
+2. **Banco no Neon** ([neon.com](https://neon.com), entre com o GitHub):
+   1. Crie um projeto com a região **AWS US East 1 (N. Virginia)**, a mesma do Render.
+   2. Em **Connect**, copie a *connection string*, que começa com `postgresql://`. Não precisa criar tabelas, porque a API cria tudo e cadastra os usuários do `appsettings.json` na primeira vez que sobe.
+3. **Serviço no Render** ([render.com](https://render.com), entre com o GitHub):
+   1. Vá em **New → Blueprint**, escolha este repositório e o Render lê o `render.yaml`.
+   2. Quando ele pedir `DATABASE_URL`, cole a string do Neon e clique em **Apply**.
+   3. O primeiro build leva de 5 a 10 minutos. O endereço sai no formato `https://estudos-probest.onrender.com`; se o nome estiver ocupado, o Render acrescenta um sufixo.
+4. **Teste:** abra o endereço e entre com o seu usuário. As senhas estão em `SENHAS-INICIAIS.local.txt`.
+5. **Convide os amigos:** mande para cada um, em particular, o endereço, o login e a senha dele.
+
+### Como fica no dia a dia
+
+- **Atualizar o site:** cada push na `main` publica de novo, sozinho.
+- **Primeiro acesso demora:** no plano free, o serviço dorme depois de 15 minutos sem acesso, e o primeiro acesso seguinte leva cerca de 1 minuto. O progresso de todos fica no Neon, então nada se perde quando ele dorme.
+- **Opcional, para não dormir:** um ping grátis (por exemplo, no [cron-job.org](https://cron-job.org)) em `/api/saude` a cada 14 minutos. As 750 horas mensais do Render cobrem um serviço ligado o mês inteiro.
+- **Trocar a senha de alguém já publicado:** gere o hash (veja "Trocar ou criar senha") e rode no **SQL Editor** do Neon:
+
+  ```sql
+  UPDATE "Usuarios" SET "SenhaHash" = 'hash' WHERE "Login" = 'login';
+  ```
+
+- **Novo amigo:** acrescente-o em `UsuariosIniciais` e faça o push. Na próxima vez que subir, a API cria quem ainda não existe.
+
+## Adicionando ou editando uma unidade
+
+1. Lição em `licoes/`. Títulos `##` viram o índice da lição; fórmulas entre `$...$` e `$$...$$` (KaTeX; decimal com vírgula se escreve `5{,}2`); caixas com `:::intuicao`, `:::definicao`, `:::exemplo`, `:::erro`, `:::solucao` (começa fechada), `:::atencao`, `:::dica`, `:::resumo`, `:::pratica`, `:::curso` e `:::frontend`; blocos de código aceitam um título depois da linguagem (```` ```csharp Program.cs ````).
+2. Dados em `dias/diaNN.ts` ou `topicos/topicoNN.ts`, registrados no `index.ts` da pasta. Nos arquivos `.ts`, escreva as fórmulas dentro de `String.raw` (no código, `const t = String.raw`), senão a barra invertida de `\frac` ou `\vdash` vira caractere de controle. Exercícios corrigidos ficam em `exercicios`, com `armadilhas` para os erros comuns.
+3. Visualização (opcional) em `visualizacoes/`, registrada em `visualizacoes/index.ts` com o número da unidade.
 4. `npm run typecheck` antes de publicar.

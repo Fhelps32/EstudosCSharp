@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useComparacoesFrontend } from '../preferencias.ts'
 import type { Trilha } from '../tipos.ts'
+import { Md } from './Licao.tsx'
 
 const semAcento = (s: string) =>
   s
@@ -8,7 +9,7 @@ const semAcento = (s: string) =>
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase()
 
-// Glossário da quinzena: cada termo novo, em português claro. Alguns trazem uma comparação opcional
+// Glossário da trilha: cada termo novo, em português claro. Alguns trazem uma comparação opcional
 // para quem vem do frontend, que some quando o leitor desliga as comparações.
 export default function Glossario({ trilha, irPara }: { trilha: Trilha; irPara: (n: number) => void }) {
   const [busca, setBusca] = useState('')
@@ -27,12 +28,12 @@ export default function Glossario({ trilha, irPara }: { trilha: Trilha; irPara: 
         <p className="font-display text-xl font-medium text-destaque">Consulta</p>
         <h1 className="font-display text-4xl leading-[1.05] font-bold tracking-tight text-texto sm:text-6xl">Glossário</h1>
         <p className="text-lg leading-relaxed text-texto/85">
-          Os termos que aparecem durante os 14 dias. Quando bater a dúvida "o que era isso mesmo?", procure aqui.
+          {trilha.textos.glossario.subtitulo}
         </p>
         <input
           value={busca}
           onChange={(e) => setBusca(e.target.value)}
-          placeholder="Procurar um termo (ex.: DbContext, middleware, DTO)"
+          placeholder={trilha.textos.glossario.placeholder}
           aria-label="Procurar no glossário"
           className="w-full rounded-lg border border-borda bg-superficie px-4 py-3 text-texto outline-none transition-colors focus:border-destaque"
         />
@@ -44,11 +45,11 @@ export default function Glossario({ trilha, irPara }: { trilha: Trilha; irPara: 
             <dt className="flex flex-wrap items-baseline justify-between gap-2">
               <span className="font-display text-xl font-bold text-texto">{t.termo}</span>
               <button onClick={() => irPara(t.dia)} className="cursor-pointer font-mono text-xs text-destaque hover:underline">
-                visto no dia {t.dia}
+                visto {trilha.textos.unidade === 'Aula' ? 'na aula' : `no ${trilha.textos.unidade.toLowerCase()}`} {t.dia}
               </button>
             </dt>
             <dd className="mt-2 space-y-2 leading-relaxed text-texto/90">
-              <p>{t.definicao}</p>
+              <Md texto={t.definicao} />
               {mostrarFrontend && t.frontend && (
                 <p className="rounded-lg bg-sky-500/10 px-3 py-2 text-[0.95rem] text-texto/90">
                   <span className="font-semibold text-sky-700 escuro:text-sky-300">No frontend: </span>

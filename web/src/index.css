@@ -182,3 +182,20 @@ pre,
     transition: none;
   }
 }
+
+/* ---------- Fórmulas (KaTeX) ---------- */
+.katex {
+  font-size: 1.08em;
+}
+
+/* fórmula grande rola de lado no celular em vez de estourar a página */
+.katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.35rem 0.25rem;
+  margin: 0.6rem 0;
+}
+
+.katex-display > .katex {
+  white-space: nowrap;
+}

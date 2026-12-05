@@ -22,12 +22,14 @@ const CORES_TEMA: Record<Tema, [string, string]> = {
   preto: ['#a6e33f', '#0b0b0c'],
 }
 
-type Pagina = 'inicio' | 'dia' | 'resumo' | 'glossario'
+// além destas, cada trilha pode ter páginas próprias (trilha.paginas), com o id como rota
+type Pagina = 'inicio' | 'dia' | 'resumo' | 'glossario' | 'extra'
 
 interface Rota {
   pagina: Pagina
   dia?: number
   alvo?: string | null
+  extra?: string
 }
 
 // Rotas pelo hash da URL: #dia-2, #dia-2/licao, #dia-2/t-d2-entidades (abre o dia já no item), #resumo, #glossario
@@ -36,6 +38,8 @@ function lerRota(): Rota {
   const dia = h.match(/^dia-(\d+)(?:\/([a-z0-9-]+))?$/)
   if (dia) return { pagina: 'dia', dia: Number(dia[1]), alvo: dia[2] ?? null }
   if (h === 'resumo' || h === 'glossario') return { pagina: h }
+  const extra = h.match(/^([a-z0-9-]+)(?:\/([a-z0-9-]+))?$/)
+  if (extra && trilha.paginas?.some((p) => p.id === extra[1])) return { pagina: 'extra', extra: extra[1], alvo: extra[2] ?? null }
   return { pagina: 'inicio' }
 }
 
@@ -47,9 +51,12 @@ function lerMenuRecolhido() {
   }
 }
 
+// a aba do navegador mostra o nome da trilha ativa
+document.title = trilha.titulo
+
 function trocarIcone(tema: Tema) {
   const [fundo, texto] = CORES_TEMA[tema] ?? CORES_TEMA.branco
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="${fundo}"/><text x="16" y="21.5" font-family="monospace" font-size="14" font-weight="700" fill="${texto}" text-anchor="middle">C#</text></svg>`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="${fundo}"/><text x="16" y="21.5" font-family="monospace" font-size="14" font-weight="700" fill="${texto}" text-anchor="middle">${trilha.textos.sigla}</text></svg>`
   const link = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
   if (link) link.href = `data:image/svg+xml,${encodeURIComponent(svg)}`
 }
@@ -81,7 +88,7 @@ export default function App() {
     )
   }
 
-  if (!sessao.usuario) return <Login titulo={trilha.titulo} onEntrar={sessao.entrar} />
+  if (!sessao.usuario) return <Login titulo={trilha.titulo} subtitulo={trilha.textos.subtitulo} onEntrar={sessao.entrar} />
   // key: ao trocar de usuário, tudo é recarregado do zero
   return (
     <Guia
@@ -191,6 +198,9 @@ function Guia({ usuario, onSair, onTema, aoExpirar }: GuiaProps) {
   const [recolhido, setRecolhido] = useState(lerMenuRecolhido)
   const { progresso, erro, alterar } = useProgresso(trilha.id, aoExpirar)
   const dias = trilha.dias
+  const paginas = trilha.paginas ?? []
+  const unidade = trilha.textos.unidade
+  const paginaExtra = rota.pagina === 'extra' ? paginas.find((p) => p.id === rota.extra) : undefined
 
   useEffect(() => {
     const aoMudar = () => setRota(lerRota())
@@ -262,9 +272,15 @@ function Guia({ usuario, onSair, onTema, aoExpirar }: GuiaProps) {
     { chave: 'inicio', rotulo: 'Início', ativo: rota.pagina === 'inicio', ir: () => irPara(null) },
     ...dias.map((d) => ({
       chave: `dia-${d.numero}`,
-      rotulo: `Dia ${d.numero}`,
+      rotulo: `${unidade} ${d.numero}`,
       ativo: dia?.numero === d.numero,
       ir: () => irPara(d.numero),
+    })),
+    ...paginas.map((p) => ({
+      chave: p.id,
+      rotulo: p.titulo,
+      ativo: paginaExtra?.id === p.id,
+      ir: () => irParaPagina(p.id),
     })),
     { chave: 'resumo', rotulo: 'Resumo', ativo: rota.pagina === 'resumo', ir: () => irParaPagina('resumo') },
     { chave: 'glossario', rotulo: 'Glossário', ativo: rota.pagina === 'glossario', ir: () => irParaPagina('glossario') },
@@ -289,7 +305,7 @@ function Guia({ usuario, onSair, onTema, aoExpirar }: GuiaProps) {
             {trilha.titulo}
           </button>
           <div className="ml-auto flex items-center gap-4 text-sm">
-            <BotaoFrontend />
+            {trilha.comparacoesFrontend && <BotaoFrontend />}
             <SeletorTema tema={usuario.tema} onTema={onTema} />
             <span className="hidden text-suave sm:inline">{usuario.nome}</span>
             <button
@@ -355,7 +371,7 @@ function Guia({ usuario, onSair, onTema, aoExpirar }: GuiaProps) {
                 key={d.numero}
                 ativo={dia?.numero === d.numero}
                 recolhido={recolhido}
-                titulo={`Dia ${d.numero}: ${d.titulo}`}
+                titulo={`${unidade} ${d.numero}: ${d.titulo}`}
                 onClick={() => irPara(d.numero)}
                 icone={<Liquido pct={pctDia(d, progresso)} tamanho={24} borda={14} texto={String(d.numero)} fonte={100} />}
               >
@@ -365,14 +381,31 @@ function Guia({ usuario, onSair, onTema, aoExpirar }: GuiaProps) {
 
             <div className="my-2 border-t border-borda" />
 
+            {paginas.map((p) => (
+              <ItemMenu
+                key={p.id}
+                ativo={paginaExtra?.id === p.id}
+                recolhido={recolhido}
+                titulo={p.titulo}
+                onClick={() => irParaPagina(p.id)}
+                icone={
+                  <svg viewBox="0 0 20 20" className="h-4 w-4 fill-current" aria-hidden>
+                    <path d={p.icone} />
+                  </svg>
+                }
+              >
+                {p.titulo}
+              </ItemMenu>
+            ))}
+
             <ItemMenu
               ativo={rota.pagina === 'resumo'}
               recolhido={recolhido}
-              titulo="Resumo da quinzena"
+              titulo={trilha.textos.resumo.menu}
               onClick={() => irParaPagina('resumo')}
               icone={<Icone nome="resumo" />}
             >
-              Resumo da quinzena
+              {trilha.textos.resumo.menu}
             </ItemMenu>
             <ItemMenu
               ativo={rota.pagina === 'glossario'}
@@ -386,7 +419,7 @@ function Guia({ usuario, onSair, onTema, aoExpirar }: GuiaProps) {
 
             {!recolhido && (
               <p className="mt-6 px-2 text-xs leading-relaxed text-suave">
-                Dica: use as setas <kbd className="font-mono">←</kbd> <kbd className="font-mono">→</kbd> para trocar de dia.
+                Dica: use as setas <kbd className="font-mono">←</kbd> <kbd className="font-mono">→</kbd> para trocar de {unidade.toLowerCase()}.
               </p>
             )}
           </nav>
@@ -414,7 +447,17 @@ function Guia({ usuario, onSair, onTema, aoExpirar }: GuiaProps) {
             )}
             {rota.pagina === 'resumo' && <Resumo trilha={trilha} progresso={progresso} irPara={irPara} />}
             {rota.pagina === 'glossario' && <Glossario trilha={trilha} irPara={(n) => irPara(n)} />}
-            {(rota.pagina === 'inicio' || (rota.pagina === 'dia' && !dia)) && (
+            {paginaExtra && (
+              <paginaExtra.Componente
+                key={paginaExtra.id}
+                trilha={trilha}
+                progresso={progresso}
+                onAlterar={alterar}
+                irPara={irPara}
+                irParaPagina={irParaPagina}
+              />
+            )}
+            {(rota.pagina === 'inicio' || (rota.pagina === 'dia' && !dia) || (rota.pagina === 'extra' && !paginaExtra)) && (
               <Inicio usuario={usuario} trilha={trilha} progresso={progresso} irPara={irPara} irParaPagina={irParaPagina} />
             )}
           </div>

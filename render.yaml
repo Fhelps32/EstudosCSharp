@@ -1,0 +1,17 @@
+# Blueprint do Render: um serviço web gratuito com site + API (Dockerfile na raiz).
+# O banco é um PostgreSQL gratuito do Neon, informado em DATABASE_URL no painel do Render.
+services:
+  - type: web
+    name: estudos-probest
+    runtime: docker
+    plan: free
+    # mesma região do banco no Neon (AWS us-east-1), para as consultas serem rápidas
+    region: virginia
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/saude
+    autoDeploy: true
+    envVars:
+      # a URL de conexão do Neon (postgresql://...); o Render pede o valor na criação
+      - key: DATABASE_URL
+        sync: false

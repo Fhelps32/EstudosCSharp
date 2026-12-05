@@ -1,5 +1,6 @@
-import { contarConcluidos, idLicao, itensDoDia, statusDe } from '../status.ts'
-import type { Dia as TipoDia, Progresso, Status, Trilha } from '../tipos.ts'
+import { contarConcluidos, idLicao, itensDoDia, requisitosPendentes, statusDe } from '../status.ts'
+import type { Dia as TipoDia, Prioridade, Progresso, SecaoUnidade, Status, Trilha } from '../tipos.ts'
+import Exercicio from './Exercicio.tsx'
 import Licao, { slug, titulosDaLicao } from './Licao.tsx'
 import Liquido from './Liquido.tsx'
 import Quiz from './Quiz.tsx'
@@ -19,6 +20,55 @@ export function SeloConcluido() {
 
 export function Assunto({ nome }: { nome: string }) {
   return <span className="rounded-md border border-borda px-2 py-0.5 font-mono text-xs text-suave">{nome}</span>
+}
+
+const PRIORIDADES: Record<Prioridade, { rotulo: string; classe: string; texto: string }> = {
+  fundamental: {
+    rotulo: 'Fundamental',
+    classe: 'bg-rose-500/15 text-rose-700 escuro:text-rose-300',
+    texto: 'cai com certeza e sustenta os outros assuntos',
+  },
+  importante: {
+    rotulo: 'Importante',
+    classe: 'bg-amber-500/15 text-amber-800 escuro:text-amber-300',
+    texto: 'aparece na lista e pode cair',
+  },
+  complementar: {
+    rotulo: 'Complementar',
+    classe: 'bg-sky-500/15 text-sky-700 escuro:text-sky-300',
+    texto: 'apoio; estude depois dos fundamentais',
+  },
+}
+
+export function SeloPrioridade({ prioridade }: { prioridade: Prioridade }) {
+  const p = PRIORIDADES[prioridade]
+  return (
+    <span title={p.texto} className={`rounded-md px-2 py-0.5 text-xs font-semibold tracking-wide uppercase ${p.classe}`}>
+      {p.rotulo}
+    </span>
+  )
+}
+
+// Textos padrão das seções (os da trilha de EF Core); cada trilha pode trocar em textos.secoes.
+const SECOES_PADRAO: Record<SecaoUnidade, { titulo: string; subtitulo: string }> = {
+  roteiro: { titulo: 'Roteiro do dia', subtitulo: 'Uma sugestão de como dividir as horas. Pausas curtas entre os blocos ajudam mais do que parecem.' },
+  estudar: { titulo: 'O que estudar hoje', subtitulo: 'Os conceitos que você precisa dominar no fim do dia.' },
+  visualizacao: {
+    titulo: 'Veja funcionando',
+    subtitulo: 'Avance passo a passo e acompanhe o que acontece por dentro. Se algo não fizer sentido agora, volte aqui depois da lição.',
+  },
+  licao: { titulo: 'A lição', subtitulo: 'Leia com calma, na ordem, com o editor aberto ao lado. Digite os exemplos em vez de copiar: os dedos também aprendem.' },
+  quiz: { titulo: 'Teste rápido', subtitulo: 'Responda sem consultar. Errar aqui é bom: mostra o que vale reler antes de ir para o código.' },
+  curso: {
+    titulo: 'No curso e na documentação',
+    subtitulo: 'Para quando quiser ver o mesmo assunto de outro jeito. Não é obrigatório: a lição acima é suficiente para as tarefas.',
+  },
+  tarefas: {
+    titulo: 'Projeto OficinaPro',
+    subtitulo: 'A demanda do dia, do jeito que o cliente passaria. Você escreve todo o código; a dica aponta o caminho, nunca a resposta.',
+  },
+  exercicios: { titulo: 'Exercícios', subtitulo: 'Resolva no papel e digite a resposta para corrigir.' },
+  material: { titulo: 'No material do professor', subtitulo: 'Onde este assunto aparece nos arquivos da disciplina.' },
 }
 
 // as âncoras da lição não usam href="#...", porque o hash da URL é a rota do site
@@ -56,15 +106,17 @@ interface Props {
 }
 
 export default function Dia({ dia, trilha, progresso, onAlterar, anterior, proximo, irPara }: Props) {
+  const unidade = trilha.textos.unidade
+  const secao = (s: SecaoUnidade) => ({ ...SECOES_PADRAO[s], ...trilha.textos.secoes?.[s] })
   const itens = itensDoDia(dia)
   const feitos = contarConcluidos(itens, progresso)
   const Visualizacao = trilha.visualizacoes[dia.numero]
   const licaoLida = statusDe(progresso, idLicao(dia)) === 'Concluido'
   const titulos = titulosDaLicao(dia.licao)
-  const tarefasFeitas = contarConcluidos(
-    dia.tarefas.map((t) => t.id),
-    progresso,
-  )
+  const exercicios = dia.exercicios ?? []
+  const material = dia.material ?? []
+  const pendentes = requisitosPendentes(dia, trilha.dias, progresso)
+  const contar = (ids: string[]) => contarConcluidos(ids, progresso)
 
   return (
     <div className="entrada space-y-20 sm:space-y-28">
@@ -72,14 +124,13 @@ export default function Dia({ dia, trilha, progresso, onAlterar, anterior, proxi
         <div className="min-w-0 space-y-4">
           <p className="flex flex-wrap items-center gap-2 text-sm text-suave">
             <span className="rounded-md bg-destaque px-2.5 py-1 font-mono font-medium text-sobre-destaque">
-              Dia {dia.numero}
+              {unidade} {dia.numero}
             </span>
             <Assunto nome={dia.assunto} />
+            {dia.prioridade && <SeloPrioridade prioridade={dia.prioridade} />}
             {feitos === itens.length && <SeloConcluido />}
           </p>
-          <h1 className="font-display text-5xl leading-[1.05] font-bold tracking-tight text-texto sm:text-6xl">
-            {dia.titulo}
-          </h1>
+          <h1 className="font-display text-5xl leading-[1.05] font-bold tracking-tight text-texto sm:text-6xl">{dia.titulo}</h1>
           <p className="font-display text-xl font-medium text-destaque sm:text-2xl">{dia.resumo}</p>
         </div>
         <div className="hidden flex-col items-center gap-1 sm:flex">
@@ -88,13 +139,32 @@ export default function Dia({ dia, trilha, progresso, onAlterar, anterior, proxi
         </div>
       </header>
 
-      <div className="-mt-8 space-y-5 text-lg leading-relaxed text-texto/90 sm:-mt-14">
-        {dia.intro.map((p) => (
-          <p key={p}>{p}</p>
-        ))}
+      <div className="-mt-8 space-y-5 sm:-mt-14">
+        {pendentes.length > 0 && (
+          <div role="note" className="rounded-xl border-l-4 border-amber-400 bg-amber-500/10 px-4 py-3 text-texto">
+            <p className="font-semibold">Este conteúdo usa o que vem antes.</p>
+            <p className="mt-1 text-[0.95rem] text-texto/90">
+              Ainda sem a lição marcada como lida:{' '}
+              {pendentes.map((p, i) => (
+                <span key={p.numero}>
+                  {i > 0 && ', '}
+                  <button onClick={() => irPara(p.numero)} className="cursor-pointer font-medium text-destaque underline-offset-4 hover:underline">
+                    {unidade} {p.numero} ({p.titulo})
+                  </button>
+                </span>
+              ))}
+              . Dá para seguir, mas se algo parecer mágico, volte lá primeiro.
+            </p>
+          </div>
+        )}
+        <div className="space-y-5 text-lg leading-relaxed text-texto/90">
+          {dia.intro.map((p) => (
+            <p key={p}>{p}</p>
+          ))}
+        </div>
       </div>
 
-      <Secao titulo="Roteiro do dia" subtitulo="Uma sugestão de como dividir as horas. Pausas curtas entre os blocos ajudam mais do que parecem.">
+      <Secao {...secao('roteiro')}>
         <ol className="relative space-y-4 border-l-2 border-borda pl-6">
           {dia.roteiro.map((b) => (
             <li key={b.atividade} className="relative">
@@ -106,7 +176,7 @@ export default function Dia({ dia, trilha, progresso, onAlterar, anterior, proxi
         </ol>
       </Secao>
 
-      <Secao titulo="O que estudar hoje" subtitulo="Os conceitos que você precisa dominar no fim do dia.">
+      <Secao {...secao('estudar')}>
         <ol className="grid gap-4 sm:grid-cols-2">
           {dia.estudar.map((item, i) => (
             <li
@@ -121,19 +191,12 @@ export default function Dia({ dia, trilha, progresso, onAlterar, anterior, proxi
       </Secao>
 
       {Visualizacao && (
-        <Secao
-          titulo="Veja funcionando"
-          subtitulo="Avance passo a passo e acompanhe o que acontece por dentro. Se algo não fizer sentido agora, volte aqui depois da lição."
-        >
+        <Secao {...secao('visualizacao')}>
           <Visualizacao />
         </Secao>
       )}
 
-      <Secao
-        id="licao"
-        titulo="A lição"
-        subtitulo="Leia com calma, na ordem, com o editor aberto ao lado. Digite os exemplos em vez de copiar: os dedos também aprendem."
-      >
+      <Secao id="licao" {...secao('licao')}>
         {titulos.length > 2 && <Indice titulos={titulos} />}
         <Licao texto={dia.licao} />
         <div
@@ -142,21 +205,17 @@ export default function Dia({ dia, trilha, progresso, onAlterar, anterior, proxi
           }`}
         >
           <div>
-            <p className="font-display text-xl font-bold text-texto">
-              {licaoLida ? 'Lição lida' : 'Chegou até aqui?'}
-            </p>
+            <p className="font-display text-xl font-bold text-texto">{licaoLida ? 'Lição lida' : 'Chegou até aqui?'}</p>
             <p className="text-suave">
               {licaoLida
-                ? 'Agora é com o teste rápido e as tarefas do projeto.'
-                : 'Marque a lição como lida. Ela conta no seu progresso do dia.'}
+                ? `Agora é com o teste rápido e ${exercicios.length ? 'os exercícios' : 'as tarefas do projeto'}.`
+                : `Marque a lição como lida. Ela conta no seu progresso ${unidade === 'Aula' ? 'da aula' : `do ${unidade.toLowerCase()}`}.`}
             </p>
           </div>
           <button
             onClick={() => onAlterar(idLicao(dia), licaoLida ? 'NaoComecei' : 'Concluido')}
             className={`shrink-0 cursor-pointer rounded-lg px-5 py-2.5 font-medium transition-colors ${
-              licaoLida
-                ? 'border border-borda bg-superficie text-suave hover:text-texto'
-                : 'bg-destaque text-sobre-destaque hover:bg-destaque-forte'
+              licaoLida ? 'border border-borda bg-superficie text-suave hover:text-texto' : 'bg-destaque text-sobre-destaque hover:bg-destaque-forte'
             }`}
           >
             {licaoLida ? 'Desmarcar' : 'Terminei de ler'}
@@ -164,77 +223,109 @@ export default function Dia({ dia, trilha, progresso, onAlterar, anterior, proxi
         </div>
       </Secao>
 
-      <Secao titulo="Teste rápido" subtitulo="Responda sem consultar. Errar aqui é bom: mostra o que vale reler antes de ir para o código.">
+      <Secao {...secao('quiz')}>
         <Quiz key={dia.numero} perguntas={dia.quiz} />
       </Secao>
 
-      <Secao
-        titulo="No curso e na documentação"
-        subtitulo="Para quando quiser ver o mesmo assunto de outro jeito. Não é obrigatório: a lição acima é suficiente para as tarefas."
-      >
-        <div className="grid gap-6 md:grid-cols-2">
-          <div className="space-y-3">
-            <p className="text-sm font-semibold text-texto">Aulas do Macoratti (Udemy)</p>
-            <ul className="space-y-3">
-              {dia.aulas.map((a) => (
-                <li key={a.aulas + a.sobre} className="rounded-xl border border-borda bg-superficie p-4 shadow-sm">
-                  <p className="font-mono text-sm text-destaque">
-                    Seção {a.secao} · aulas {a.aulas}
-                  </p>
-                  <p className="mt-1 leading-snug text-texto/90">{a.sobre}</p>
-                </li>
-              ))}
-            </ul>
+      {exercicios.length > 0 && (
+        <Secao
+          id="exercicios"
+          {...secao('exercicios')}
+          extra={
+            <span className="shrink-0 rounded-md bg-destaque-claro px-2.5 py-1 font-mono text-sm text-destaque">
+              {contar(exercicios.map((e) => e.id))} de {exercicios.length}
+            </span>
+          }
+        >
+          <div className="space-y-6">
+            {exercicios.map((e, i) => (
+              <Exercicio key={e.id} exercicio={e} ordem={i + 1} status={statusDe(progresso, e.id)} onAlterar={(s) => onAlterar(e.id, s)} />
+            ))}
           </div>
-          <div className="space-y-3">
-            <p className="text-sm font-semibold text-texto">Documentação oficial</p>
-            <ul className="space-y-3">
-              {dia.leituras.map((l) => (
-                <li key={l.url}>
-                  <a
-                    href={l.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="group flex items-start justify-between gap-3 rounded-xl border border-borda bg-superficie p-4 shadow-sm transition-colors hover:border-destaque"
-                  >
-                    <span className="leading-snug text-texto group-hover:text-destaque">{l.titulo}</span>
-                    <svg viewBox="0 0 20 20" className="mt-1 h-3.5 w-3.5 shrink-0 fill-current text-suave">
-                      <path d="M11 3h6v6h-2V6.41l-6.3 6.3-1.4-1.42L13.58 5H11V3zM5 5h3v2H5v8h8v-3h2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" />
-                    </svg>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </Secao>
+        </Secao>
+      )}
 
-      <Secao
-        titulo="Projeto OficinaPro"
-        subtitulo="A demanda do dia, do jeito que o cliente passaria. Você escreve todo o código; a dica aponta o caminho, nunca a resposta."
-        extra={
-          <span className="shrink-0 rounded-md bg-destaque-claro px-2.5 py-1 font-mono text-sm text-destaque">
-            {tarefasFeitas} de {dia.tarefas.length}
-          </span>
-        }
-      >
-        <div className="space-y-6">
-          {dia.tarefas.map((t, i) => (
-            <Tarefa
-              key={t.id}
-              tarefa={t}
-              ordem={i + 1}
-              status={statusDe(progresso, t.id)}
-              onAlterar={(s) => onAlterar(t.id, s)}
-            />
-          ))}
-        </div>
-      </Secao>
+      {material.length > 0 && (
+        <Secao {...secao('material')}>
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {material.map((m) => (
+              <li key={m.fonte + m.trecho} className="rounded-xl border border-borda bg-superficie p-4 shadow-sm">
+                <p className="font-mono text-sm text-destaque">{m.fonte}</p>
+                <p className="mt-0.5 text-sm text-suave">{m.trecho}</p>
+                <p className="mt-1 leading-snug text-texto/90">{m.sobre}</p>
+              </li>
+            ))}
+          </ul>
+        </Secao>
+      )}
+
+      {(dia.aulas.length > 0 || dia.leituras.length > 0) && (
+        <Secao {...secao('curso')}>
+          <div className="grid gap-6 md:grid-cols-2">
+            {dia.aulas.length > 0 && (
+              <div className="space-y-3">
+                <p className="text-sm font-semibold text-texto">Aulas do Macoratti (Udemy)</p>
+                <ul className="space-y-3">
+                  {dia.aulas.map((a) => (
+                    <li key={a.aulas + a.sobre} className="rounded-xl border border-borda bg-superficie p-4 shadow-sm">
+                      <p className="font-mono text-sm text-destaque">
+                        Seção {a.secao} · aulas {a.aulas}
+                      </p>
+                      <p className="mt-1 leading-snug text-texto/90">{a.sobre}</p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {dia.leituras.length > 0 && (
+              <div className="space-y-3">
+                <p className="text-sm font-semibold text-texto">Documentação oficial</p>
+                <ul className="space-y-3">
+                  {dia.leituras.map((l) => (
+                    <li key={l.url}>
+                      <a
+                        href={l.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="group flex items-start justify-between gap-3 rounded-xl border border-borda bg-superficie p-4 shadow-sm transition-colors hover:border-destaque"
+                      >
+                        <span className="leading-snug text-texto group-hover:text-destaque">{l.titulo}</span>
+                        <svg viewBox="0 0 20 20" className="mt-1 h-3.5 w-3.5 shrink-0 fill-current text-suave">
+                          <path d="M11 3h6v6h-2V6.41l-6.3 6.3-1.4-1.42L13.58 5H11V3zM5 5h3v2H5v8h8v-3h2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" />
+                        </svg>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </Secao>
+      )}
+
+      {dia.tarefas.length > 0 && (
+        <Secao
+          {...secao('tarefas')}
+          extra={
+            <span className="shrink-0 rounded-md bg-destaque-claro px-2.5 py-1 font-mono text-sm text-destaque">
+              {contar(dia.tarefas.map((t) => t.id))} de {dia.tarefas.length}
+            </span>
+          }
+        >
+          <div className="space-y-6">
+            {dia.tarefas.map((t, i) => (
+              <Tarefa key={t.id} tarefa={t} ordem={i + 1} status={statusDe(progresso, t.id)} onAlterar={(s) => onAlterar(t.id, s)} />
+            ))}
+          </div>
+        </Secao>
+      )}
 
       <nav className="flex flex-col gap-4 border-t border-borda pt-10 sm:flex-row sm:justify-between">
         {anterior ? (
           <button onClick={() => irPara(anterior.numero)} className="group cursor-pointer text-left">
-            <span className="block text-sm text-suave">← Dia {anterior.numero}</span>
+            <span className="block text-sm text-suave">
+              ← {unidade} {anterior.numero}
+            </span>
             <span className="font-display text-lg font-bold text-texto group-hover:text-destaque">{anterior.titulo}</span>
           </button>
         ) : (
@@ -242,7 +333,9 @@ export default function Dia({ dia, trilha, progresso, onAlterar, anterior, proxi
         )}
         {proximo && (
           <button onClick={() => irPara(proximo.numero)} className="group cursor-pointer text-left sm:text-right">
-            <span className="block text-sm text-suave">Dia {proximo.numero} →</span>
+            <span className="block text-sm text-suave">
+              {unidade} {proximo.numero} →
+            </span>
             <span className="font-display text-lg font-bold text-texto group-hover:text-destaque">{proximo.titulo}</span>
           </button>
         )}

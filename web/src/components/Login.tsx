@@ -4,7 +4,7 @@ import Liquido from './Liquido.tsx'
 const CAMPO =
   'w-full rounded-md border border-borda bg-superficie px-3 py-2.5 text-texto outline-none transition-colors focus:border-destaque'
 
-export default function Login({ titulo, onEntrar }: { titulo: string; onEntrar: (login: string, senha: string) => Promise<string | null> }) {
+export default function Login({ titulo, subtitulo, onEntrar }: { titulo: string; subtitulo: string; onEntrar: (login: string, senha: string) => Promise<string | null> }) {
   const [login, setLogin] = useState('')
   const [senha, setSenha] = useState('')
   const [erro, setErro] = useState<string | null>(null)
@@ -24,7 +24,7 @@ export default function Login({ titulo, onEntrar }: { titulo: string; onEntrar: 
           <Liquido pct={45} tamanho={56} borda={8} />
           <div>
             <h1 className="font-display text-3xl leading-tight font-bold text-texto">{titulo}</h1>
-            <p className="text-sm text-suave">Estudos C# · EF Core, Clean Architecture e Web API</p>
+            <p className="text-sm text-suave">{subtitulo}</p>
           </div>
         </div>
 
