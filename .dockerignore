@@ -11,6 +11,9 @@ web/dist
 **/*.db-wal
 # senhas e outros arquivos locais nunca entram na imagem
 **/*.local.txt
+**/.env
+**/.env.*
+.neon
 Dockerfile
 .dockerignore
 render.yaml

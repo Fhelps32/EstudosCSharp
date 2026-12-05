@@ -96,6 +96,10 @@ O `render.yaml` descreve o serviço: plano free, região Virginia e checagem de 
 4. **Teste:** abra o endereço e entre com o seu usuário. As senhas estão em `SENHAS-INICIAIS.local.txt`.
 5. **Convide os amigos:** mande para cada um, em particular, o endereço, o login e a senha dele.
 
+### Neon na máquina local
+
+`neon deploy` grava as conexões em `.env.local`, na raiz do repositório. O arquivo fica fora do git e fora da imagem. Quando ele existe, a API carrega esse arquivo (`api/Dados/EnvLocal.cs`) e usa o Neon, com os mesmos dados do site publicado. Sem ele, volta ao SQLite.
+
 ### Como fica no dia a dia
 
 - **Atualizar o site:** cada push na `main` publica de novo, sozinho.

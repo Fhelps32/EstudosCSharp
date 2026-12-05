@@ -14,10 +14,13 @@ if (args is ["--hash", var senhaParaHash])
     return;
 }
 
+// Conexões do Neon em .env.local (só na máquina local; veja Dados/EnvLocal.cs)
+EnvLocal.Carregar();
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Hospedado, o banco pode ser PostgreSQL, informado na variável DATABASE_URL.
-// Localmente, sem essa variável, usa o SQLite do appsettings.json.
+// O banco é o PostgreSQL do Neon, informado na variável DATABASE_URL (no Render, pelo painel;
+// localmente, pelo .env.local). Sem essa variável, usa o SQLite do appsettings.json.
 var urlPostgres = builder.Configuration["DATABASE_URL"];
 builder.Services.AddDbContext<EstudosContext>(o =>
 {

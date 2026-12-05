@@ -3,6 +3,10 @@ node_modules/
 .vercel/
 *.local.txt
 
+# Conexões do Neon (neon deploy) e outros segredos locais
+.env
+.env.*
+
 # .NET
 bin/
 obj/
@@ -15,3 +19,4 @@ obj/
 # Build do front (gerado por npm run build)
 api/wwwroot/
 web/dist/
+.neon
