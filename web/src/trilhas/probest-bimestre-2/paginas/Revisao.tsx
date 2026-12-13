@@ -38,7 +38,7 @@ export default function Revisao({ trilha, progresso, irPara, irParaPagina }: Pro
                       {trilha.textos.unidade} {d.numero}
                     </span>
                     {d.prioridade && <SeloPrioridade prioridade={d.prioridade} />}
-                    <span className="ml-auto font-mono text-xs text-suave">{lida ? `${Math.round(pctDia(d, progresso))}%` : 'lição não lida'}</span>
+                    <span className="ml-auto font-mono text-xs text-suave">{lida ? `${Math.round(pctDia(d, progresso, trilha.foco))}%` : 'lição não lida'}</span>
                   </span>
                   <span className="font-display text-lg leading-snug font-bold text-texto">{d.titulo}</span>
                   <span className="text-sm leading-snug text-suave">{d.resumo}</span>

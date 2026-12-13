@@ -1,3 +1,4 @@
+import { Fragment, type ReactNode } from 'react'
 import { contarConcluidos, idLicao, itensDoDia, requisitosPendentes, statusDe } from '../status.ts'
 import type { Dia as TipoDia, Prioridade, Progresso, SecaoUnidade, Status, Trilha } from '../tipos.ts'
 import Exercicio from './Exercicio.tsx'
@@ -108,7 +109,7 @@ interface Props {
 export default function Dia({ dia, trilha, progresso, onAlterar, anterior, proximo, irPara }: Props) {
   const unidade = trilha.textos.unidade
   const secao = (s: SecaoUnidade) => ({ ...SECOES_PADRAO[s], ...trilha.textos.secoes?.[s] })
-  const itens = itensDoDia(dia)
+  const itens = itensDoDia(dia, trilha.foco)
   const feitos = contarConcluidos(itens, progresso)
   const Visualizacao = trilha.visualizacoes[dia.numero]
   const licaoLida = statusDe(progresso, idLicao(dia)) === 'Concluido'
@@ -118,52 +119,14 @@ export default function Dia({ dia, trilha, progresso, onAlterar, anterior, proxi
   const pendentes = requisitosPendentes(dia, trilha.dias, progresso)
   const contar = (ids: string[]) => contarConcluidos(ids, progresso)
 
-  return (
-    <div className="entrada space-y-20 sm:space-y-28">
-      <header className="flex items-start justify-between gap-6">
-        <div className="min-w-0 space-y-4">
-          <p className="flex flex-wrap items-center gap-2 text-sm text-suave">
-            <span className="rounded-md bg-destaque px-2.5 py-1 font-mono font-medium text-sobre-destaque">
-              {unidade} {dia.numero}
-            </span>
-            <Assunto nome={dia.assunto} />
-            {dia.prioridade && <SeloPrioridade prioridade={dia.prioridade} />}
-            {feitos === itens.length && <SeloConcluido />}
-          </p>
-          <h1 className="font-display text-5xl leading-[1.05] font-bold tracking-tight text-texto sm:text-6xl">{dia.titulo}</h1>
-          <p className="font-display text-xl font-medium text-destaque sm:text-2xl">{dia.resumo}</p>
-        </div>
-        <div className="hidden flex-col items-center gap-1 sm:flex">
-          <Liquido pct={(feitos / itens.length) * 100} tamanho={96} texto={`${feitos}/${itens.length}`} borda={6} fonte={44} />
-          <span className="text-xs text-suave">itens</span>
-        </div>
-      </header>
-
-      <div className="-mt-8 space-y-5 sm:-mt-14">
-        {pendentes.length > 0 && (
-          <div role="note" className="rounded-xl border-l-4 border-amber-400 bg-amber-500/10 px-4 py-3 text-texto">
-            <p className="font-semibold">Este conteúdo usa o que vem antes.</p>
-            <p className="mt-1 text-[0.95rem] text-texto/90">
-              Ainda sem a lição marcada como lida:{' '}
-              {pendentes.map((p, i) => (
-                <span key={p.numero}>
-                  {i > 0 && ', '}
-                  <button onClick={() => irPara(p.numero)} className="cursor-pointer font-medium text-destaque underline-offset-4 hover:underline">
-                    {unidade} {p.numero} ({p.titulo})
-                  </button>
-                </span>
-              ))}
-              . Dá para seguir, mas se algo parecer mágico, volte lá primeiro.
-            </p>
-          </div>
-        )}
-        <div className="space-y-5 text-lg leading-relaxed text-texto/90">
-          {dia.intro.map((p) => (
-            <p key={p}>{p}</p>
-          ))}
-        </div>
-      </div>
-
+  // A ordem das seções: quem estuda do zero lê antes de praticar; com o foco em exercícios,
+  // a página abre nos exercícios e a lição fica embaixo, como consulta.
+  const foco = trilha.foco === 'exercicios' && exercicios.length > 0
+  const ordem: SecaoUnidade[] = foco
+    ? ['exercicios', 'quiz', 'visualizacao', 'licao', 'estudar', 'material', 'curso', 'tarefas']
+    : ['roteiro', 'estudar', 'visualizacao', 'licao', 'quiz', 'exercicios', 'material', 'curso', 'tarefas']
+  const partes: Record<SecaoUnidade, ReactNode> = {
+    roteiro: (
       <Secao {...secao('roteiro')}>
         <ol className="relative space-y-4 border-l-2 border-borda pl-6">
           {dia.roteiro.map((b) => (
@@ -175,7 +138,8 @@ export default function Dia({ dia, trilha, progresso, onAlterar, anterior, proxi
           ))}
         </ol>
       </Secao>
-
+    ),
+    estudar: (
       <Secao {...secao('estudar')}>
         <ol className="grid gap-4 sm:grid-cols-2">
           {dia.estudar.map((item, i) => (
@@ -189,13 +153,14 @@ export default function Dia({ dia, trilha, progresso, onAlterar, anterior, proxi
           ))}
         </ol>
       </Secao>
-
-      {Visualizacao && (
+    ),
+    visualizacao:
+      Visualizacao && (
         <Secao {...secao('visualizacao')}>
           <Visualizacao />
         </Secao>
-      )}
-
+      ),
+    licao: (
       <Secao id="licao" {...secao('licao')}>
         {titulos.length > 2 && <Indice titulos={titulos} />}
         <Licao texto={dia.licao} />
@@ -222,12 +187,14 @@ export default function Dia({ dia, trilha, progresso, onAlterar, anterior, proxi
           </button>
         </div>
       </Secao>
-
-      <Secao {...secao('quiz')}>
+    ),
+    quiz: (
+      <Secao id="quiz" {...secao('quiz')}>
         <Quiz key={dia.numero} perguntas={dia.quiz} />
       </Secao>
-
-      {exercicios.length > 0 && (
+    ),
+    exercicios:
+      exercicios.length > 0 && (
         <Secao
           id="exercicios"
           {...secao('exercicios')}
@@ -243,9 +210,9 @@ export default function Dia({ dia, trilha, progresso, onAlterar, anterior, proxi
             ))}
           </div>
         </Secao>
-      )}
-
-      {material.length > 0 && (
+      ),
+    material:
+      material.length > 0 && (
         <Secao {...secao('material')}>
           <ul className="grid gap-3 sm:grid-cols-2">
             {material.map((m) => (
@@ -257,9 +224,9 @@ export default function Dia({ dia, trilha, progresso, onAlterar, anterior, proxi
             ))}
           </ul>
         </Secao>
-      )}
-
-      {(dia.aulas.length > 0 || dia.leituras.length > 0) && (
+      ),
+    curso:
+      (dia.aulas.length > 0 || dia.leituras.length > 0) && (
         <Secao {...secao('curso')}>
           <div className="grid gap-6 md:grid-cols-2">
             {dia.aulas.length > 0 && (
@@ -301,9 +268,9 @@ export default function Dia({ dia, trilha, progresso, onAlterar, anterior, proxi
             )}
           </div>
         </Secao>
-      )}
-
-      {dia.tarefas.length > 0 && (
+      ),
+    tarefas:
+      dia.tarefas.length > 0 && (
         <Secao
           {...secao('tarefas')}
           extra={
@@ -318,7 +285,72 @@ export default function Dia({ dia, trilha, progresso, onAlterar, anterior, proxi
             ))}
           </div>
         </Secao>
-      )}
+      ),
+  }
+
+  return (
+    <div className="entrada space-y-20 sm:space-y-28">
+      <header className="flex items-start justify-between gap-6">
+        <div className="min-w-0 space-y-4">
+          <p className="flex flex-wrap items-center gap-2 text-sm text-suave">
+            <span className="rounded-md bg-destaque px-2.5 py-1 font-mono font-medium text-sobre-destaque">
+              {unidade} {dia.numero}
+            </span>
+            <Assunto nome={dia.assunto} />
+            {dia.prioridade && <SeloPrioridade prioridade={dia.prioridade} />}
+            {feitos === itens.length && <SeloConcluido />}
+          </p>
+          <h1 className="font-display text-5xl leading-[1.05] font-bold tracking-tight text-texto sm:text-6xl">{dia.titulo}</h1>
+          <p className="font-display text-xl font-medium text-destaque sm:text-2xl">{dia.resumo}</p>
+        </div>
+        <div className="hidden flex-col items-center gap-1 sm:flex">
+          <Liquido pct={(feitos / itens.length) * 100} tamanho={96} texto={`${feitos}/${itens.length}`} borda={6} fonte={44} />
+          <span className="text-xs text-suave">itens</span>
+        </div>
+      </header>
+
+      <div className="-mt-8 space-y-5 sm:-mt-14">
+        {pendentes.length > 0 && !foco && (
+          <div role="note" className="rounded-xl border-l-4 border-amber-400 bg-amber-500/10 px-4 py-3 text-texto">
+            <p className="font-semibold">Este conteúdo usa o que vem antes.</p>
+            <p className="mt-1 text-[0.95rem] text-texto/90">
+              Ainda sem a lição marcada como lida:{' '}
+              {pendentes.map((p, i) => (
+                <span key={p.numero}>
+                  {i > 0 && ', '}
+                  <button onClick={() => irPara(p.numero)} className="cursor-pointer font-medium text-destaque underline-offset-4 hover:underline">
+                    {unidade} {p.numero} ({p.titulo})
+                  </button>
+                </span>
+              ))}
+              . Dá para seguir, mas se algo parecer mágico, volte lá primeiro.
+            </p>
+          </div>
+        )}
+        <div className="space-y-5 text-lg leading-relaxed text-texto/90">
+          {dia.intro.map((p) => (
+            <p key={p}>{p}</p>
+          ))}
+        </div>
+        {foco && (
+          <nav aria-label="Nesta página" className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="text-suave">Nesta página:</span>
+            <button onClick={() => rolarAte('exercicios')} className="cursor-pointer rounded-lg bg-destaque px-3 py-1.5 font-medium text-sobre-destaque hover:bg-destaque-forte">
+              Exercícios ({contar(exercicios.map((e) => e.id))}/{exercicios.length})
+            </button>
+            <button onClick={() => rolarAte('quiz')} className="cursor-pointer rounded-lg border border-borda px-3 py-1.5 text-texto hover:border-destaque">
+              Teste rápido
+            </button>
+            <button onClick={() => rolarAte('licao')} className="cursor-pointer rounded-lg border border-borda px-3 py-1.5 text-texto hover:border-destaque">
+              Revisar a teoria
+            </button>
+          </nav>
+        )}
+      </div>
+
+      {ordem.map((k) => (
+        <Fragment key={k}>{partes[k]}</Fragment>
+      ))}
 
       <nav className="flex flex-col gap-4 border-t border-borda pt-10 sm:flex-row sm:justify-between">
         {anterior ? (

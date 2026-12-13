@@ -194,7 +194,7 @@ export const questoes: QuestaoSimulado[] = [
     id: 's15',
     topico: 7,
     tipo: 'calculo',
-    enunciado: 'Para jogar, você paga R$ 2,00. Com probabilidade 0,1 recebe um prêmio de R$ 15,00; senão, não recebe nada. Qual o valor esperado do seu ganho líquido, em reais?',
+    enunciado: 'Para jogar, você paga R\\$ 2,00. Com probabilidade 0,1 recebe um prêmio de R\\$ 15,00; senão, não recebe nada. Qual o valor esperado do seu ganho líquido, em reais?',
     resposta: {
       tipo: 'numero',
       valor: -0.5,

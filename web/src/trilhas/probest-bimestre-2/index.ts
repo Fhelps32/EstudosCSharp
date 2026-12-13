@@ -1,5 +1,6 @@
 import type { Trilha } from '../../tipos.ts'
 import Lista from './paginas/Lista.tsx'
+import Praticar from './paginas/Praticar.tsx'
 import Revisao from './paginas/Revisao.tsx'
 import Simulado from './paginas/Simulado.tsx'
 import { termos, topicos } from './topicos/index.ts'
@@ -8,6 +9,7 @@ import { visualizacoes } from './visualizacoes/index.ts'
 // ícones 20x20 do menu
 const ICONE_REVISAO = 'M4 3h9l3 3v11H4zm2 4v1.5h8V7zm0 3.5V12h8v-1.5zm0 3.5v1.5h5V14z'
 const ICONE_LISTA = 'M3 4h2v2H3zm4 0h10v2H7zM3 9h2v2H3zm4 0h10v2H7zm-4 5h2v2H3zm4 0h10v2H7z'
+const ICONE_PRATICAR = 'M4 2h12v16H4zm2 3v2h2V5zm4 0v2h4V5zM6 9v2h2V9zm4 0v2h4V9zm-4 4v2h2v-2zm4 0v2h4v-2z'
 const ICONE_SIMULADO = 'M10 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12zm-.8 2.5v4.2l3.4 2 .8-1.3-2.7-1.6V6.5z'
 
 const trilha: Trilha = {
@@ -15,11 +17,13 @@ const trilha: Trilha = {
   id: 'probest-bimestre-2',
   titulo: 'Probabilidade e Estatística',
   descricao:
-    'O conteúdo do 2º bimestre em 8 tópicos, com base no material do professor: dispersão, dados agrupados, probabilidade, contagem, regras, variáveis aleatórias e distribuição binomial. Cada tópico tem lição, exemplos resolvidos, visualização e exercícios corrigidos na hora. No fim, a lista do professor comentada, a revisão e um simulado.',
+    'Treino de exercícios do 2º bimestre, para quem já estudou a matéria: dispersão, dados agrupados, probabilidade, contagem, regras, variáveis aleatórias e binomial. Cada resposta é corrigida na hora: se errar, o site aponta onde o erro deve estar e mostra a conta certa; se acertar, explica por quê. As lições continuam aqui para consulta.',
+  foco: 'exercicios',
   dias: topicos,
   glossario: termos,
   visualizacoes,
   paginas: [
+    { id: 'praticar', titulo: 'Treino de exercícios', icone: ICONE_PRATICAR, Componente: Praticar },
     { id: 'lista', titulo: 'Lista do professor', icone: ICONE_LISTA, Componente: Lista },
     { id: 'revisao', titulo: 'Revisão final', icone: ICONE_REVISAO, Componente: Revisao },
     { id: 'simulado', titulo: 'Simulado', icone: ICONE_SIMULADO, Componente: Simulado },
@@ -30,41 +34,44 @@ const trilha: Trilha = {
     { titulo: 'Distribuições', descricao: 'Variáveis aleatórias, valor esperado e a distribuição binomial.', unidades: [7, 8] },
   ],
   prova: { data: '2026-12-07', rotulo: 'Prova do 2º bimestre' },
+  textoPlano: {
+    titulo: 'Plano de treino',
+    subtitulo: 'Quatro rodadas, do básico ao misturado. Em cada tópico, faça os exercícios do básico ao avançado; o que errar, refaça no dia seguinte.',
+  },
   plano: [
     {
-      quando: 'Sexta à noite',
-      foco: 'Dispersão: a base que mais rende pontos',
+      quando: 'Rodada 1',
+      foco: 'Dispersão: as contas que mais caem',
       blocos: [
-        { tempo: '1h15', atividade: 'Tópico 2: variância, desvio padrão e CV, dividindo por n.', alvo: { unidade: 2 } },
-        { tempo: '1h15', atividade: 'Tópico 3: a tabela com ponto médio e as três somas.', alvo: { unidade: 3 } },
+        { tempo: 'Tópico 1', atividade: 'Média, mediana e quartis, com e sem classes.', alvo: { unidade: 1, item: 'exercicios' } },
+        { tempo: 'Tópico 2', atividade: 'Variância, desvio padrão e CV de dados soltos, dividindo por n.', alvo: { unidade: 2, item: 'exercicios' } },
+        { tempo: 'Tópico 3', atividade: 'A tabela com ponto médio e as três somas.', alvo: { unidade: 3, item: 'exercicios' } },
       ],
     },
     {
-      quando: 'Sábado',
+      quando: 'Rodada 2',
       foco: 'Probabilidade, do espaço amostral às regras',
       blocos: [
-        { tempo: '1h', atividade: 'Tópico 1: mediana e quartis com classes (cai na Parte 2 da lista).', alvo: { unidade: 1 } },
-        { tempo: '1h30', atividade: 'Tópico 4: espaço amostral e os 36 pares de dois dados.', alvo: { unidade: 4 } },
-        { tempo: '2h', atividade: 'Tópico 5: arranjo × combinação e a urna de 20 bolas.', alvo: { unidade: 5 } },
-        { tempo: '2h15', atividade: 'Tópico 6: complementar, soma, produto, com e sem reposição.', alvo: { unidade: 6 } },
+        { tempo: 'Tópico 4', atividade: 'Espaço amostral, eventos e os 36 pares de dois dados.', alvo: { unidade: 4, item: 'exercicios' } },
+        { tempo: 'Tópico 5', atividade: 'Arranjo ou combinação? A pergunta que decide a conta.', alvo: { unidade: 5, item: 'exercicios' } },
+        { tempo: 'Tópico 6', atividade: 'Complementar, soma, produto, com e sem reposição.', alvo: { unidade: 6, item: 'exercicios' } },
       ],
     },
     {
-      quando: 'Domingo',
-      foco: 'Distribuições e a lista do professor',
+      quando: 'Rodada 3',
+      foco: 'Distribuições',
       blocos: [
-        { tempo: '2h', atividade: 'Tópico 7: tabela de x e P(x), μ, σ² e valor esperado.', alvo: { unidade: 7 } },
-        { tempo: '2h30', atividade: 'Tópico 8: binomial, "pelo menos" e μ = np, σ = √(npq).', alvo: { unidade: 8 } },
-        { tempo: '2h', atividade: 'Lista do professor: as 40 objetivas e as 7 de conta.', alvo: { pagina: 'lista' } },
-        { tempo: '1h30', atividade: 'Simulado, sem consulta, e a correção comentada.', alvo: { pagina: 'simulado' } },
+        { tempo: 'Tópico 7', atividade: 'Tabela de x e P(x), μ, σ² e valor esperado.', alvo: { unidade: 7, item: 'exercicios' } },
+        { tempo: 'Tópico 8', atividade: 'Binomial, "pelo menos" e μ = np, σ = √(npq).', alvo: { unidade: 8, item: 'exercicios' } },
       ],
     },
     {
-      quando: 'Segunda, antes da prova',
-      foco: 'Só revisar, nada de assunto novo',
+      quando: 'Rodada 4',
+      foco: 'Tudo misturado, como na prova',
       blocos: [
-        { tempo: '30 min', atividade: 'Revisão final: formulário com condições, "qual método usar" e erros comuns.', alvo: { pagina: 'revisao' } },
-        { tempo: '15 min', atividade: 'Refazer as questões que errou no simulado.', alvo: { pagina: 'simulado' } },
+        { tempo: 'Treino', atividade: 'Modo um por vez, com todos os assuntos: reconhecer o método faz parte.', alvo: { pagina: 'praticar' } },
+        { tempo: 'Lista', atividade: 'As 40 objetivas e as 7 de conta da lista do professor.', alvo: { pagina: 'lista' } },
+        { tempo: 'Simulado', atividade: '20 questões sem consulta, com a correção comentada no fim.', alvo: { pagina: 'simulado' } },
       ],
     },
   ],
@@ -72,26 +79,23 @@ const trilha: Trilha = {
     unidade: 'Tópico',
     subtitulo: 'Probabilidade e Estatística · 2º bimestre',
     sigla: 'σ',
-    tituloComoUsar: 'Como usar este guia',
-    subtituloComoUsar: 'O mesmo ciclo em todos os tópicos. O plano até a prova está logo abaixo.',
+    tituloComoUsar: 'Como treinar',
+    subtituloComoUsar: 'O mesmo ciclo em cada exercício. Cada tópico abre direto nos exercícios; a lição fica embaixo, para consulta.',
     comoUsar: [
+      { titulo: 'Escolha um exercício', texto: 'Pelo tópico, ou no Treino de exercícios, filtrando por assunto e nível. No modo um por vez, o próximo é sorteado entre os que você ainda não resolveu.' },
+      { titulo: 'Resolva no papel e corrija', texto: 'Com calculadora, como na prova. Digite a resposta de cada item e clique em Corrigir. Peça as dicas uma a uma se travar.' },
       {
-        titulo: 'Leia a lição',
-        texto: 'Com papel e calculadora. Em cada exemplo resolvido, tente decidir o método antes de ler a resolução: é a habilidade que a prova mais cobra.',
+        titulo: 'Errou? Leia onde está o erro',
+        texto: 'O site compara o seu número com os erros comuns (dividir por n − 1, esquecer a raiz, usar arranjo no lugar de combinação...) e diz onde o erro deve estar. A correção do item mostra a conta certa e aparece sozinha depois de duas tentativas.',
       },
-      { titulo: 'Mexa na visualização', texto: 'Cada tópico tem uma. Ela mostra o porquê das fórmulas: mude os valores e veja o que acontece.' },
-      { titulo: 'Faça o teste rápido', texto: 'Sem consultar. Se errar, volte ao trecho da lição antes de ir para os exercícios.' },
-      {
-        titulo: 'Resolva os exercícios',
-        texto: 'No papel, e digite a resposta para corrigir. Peça as dicas uma a uma antes de abrir a resolução. Se errar de um jeito comum, a correção diz qual foi o erro.',
-      },
+      { titulo: 'Acertou? Leia o porquê', texto: 'Cada item certo mostra a conta, e a resolução comentada abre sozinha. Confira se o seu caminho foi o mesmo: acertar pelo motivo errado não se repete na prova.' },
     ],
     tituloLista: 'Os 8 tópicos',
-    subtituloLista: 'Na ordem em que um depende do outro. O selo mostra a prioridade de cada um para a prova.',
+    subtituloLista: 'Cada um abre direto nos exercícios. O número no círculo conta os exercícios resolvidos.',
     nomeItem: 'exercício',
     fim: {
-      titulo: 'Você passou pelos 8 tópicos.',
-      texto: 'Agora a lista do professor, o simulado e, na véspera, a revisão final.',
+      titulo: 'Você resolveu todos os exercícios dos 8 tópicos.',
+      texto: 'Agora o treino misturado: a lista do professor, o simulado e o modo um por vez do Treino de exercícios.',
     },
     resumo: {
       titulo: 'Seu progresso',
@@ -105,10 +109,10 @@ const trilha: Trilha = {
     secoes: {
       roteiro: { titulo: 'Roteiro do tópico', subtitulo: 'Uma sugestão de como dividir o tempo. Pausas curtas entre os blocos ajudam mais do que parecem.' },
       estudar: { titulo: 'O que dominar', subtitulo: 'Os conceitos que você precisa saber usar no fim do tópico.' },
-      visualizacao: { titulo: 'Veja funcionando', subtitulo: 'Mexa nos controles ou avance passo a passo. Se algo não fizer sentido agora, volte aqui depois da lição.' },
-      licao: { titulo: 'A lição', subtitulo: 'Leia com calma, na ordem, com papel e calculadora. Refaça as contas dos exemplos em vez de só ler.' },
-      quiz: { titulo: 'Teste rápido', subtitulo: 'Responda sem consultar. Errar aqui é bom: mostra o que vale reler antes dos exercícios.' },
-      exercicios: { titulo: 'Exercícios', subtitulo: 'Do básico ao avançado. Resolva no papel, digite a resposta e use as dicas antes da resolução.' },
+      visualizacao: { titulo: 'Veja funcionando', subtitulo: 'Mexa nos controles ou avance passo a passo. Bom para entender de onde vem a conta de um exercício que você errou.' },
+      licao: { titulo: 'Revisar a teoria', subtitulo: 'A lição completa, para consulta. Quando a correção de um exercício apontar um erro de conceito, o trecho certo está aqui.' },
+      quiz: { titulo: 'Teste rápido', subtitulo: 'Perguntas de conceito, sem conta. Cada resposta, certa ou errada, vem com a explicação.' },
+      exercicios: { titulo: 'Exercícios', subtitulo: 'Do básico ao avançado. Resolva no papel e corrija: se errar, a correção aponta onde o erro deve estar; se acertar, explica por quê.' },
     },
   },
 }

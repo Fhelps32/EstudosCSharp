@@ -10,7 +10,7 @@ interface Navegacao {
 }
 
 function Continuar({ trilha, progresso, irPara }: { trilha: Trilha; progresso: Progresso } & Pick<Navegacao, 'irPara'>) {
-  const proximo = proximoPasso(trilha.dias, progresso)
+  const proximo = proximoPasso(trilha.dias, progresso, trilha.foco)
   const { unidade, nomeItem, fim } = trilha.textos
 
   if (!proximo) {
@@ -31,7 +31,7 @@ function Continuar({ trilha, progresso, irPara }: { trilha: Trilha; progresso: P
       className="group flex w-full cursor-pointer flex-col gap-4 rounded-2xl border-2 border-destaque bg-superficie p-6 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:flex-row sm:items-center sm:justify-between"
     >
       <span>
-        <span className="block text-sm font-medium text-destaque">{emAndamento ? 'Continuar de onde parou' : 'Próximo passo'}</span>
+        <span className="block text-sm font-medium text-destaque">{emAndamento ? 'Continuar de onde parou' : atividade && trilha.foco === 'exercicios' ? 'Próximo exercício' : 'Próximo passo'}</span>
         <span className="mt-1 block font-display text-2xl font-bold text-texto">{atividade ? atividade.titulo : `Ler a lição: ${dia.titulo}`}</span>
         <span className="mt-0.5 block text-suave">
           {unidade} {dia.numero} · {atividade ? nomeItem : dia.resumo}
@@ -58,6 +58,7 @@ function diasAte(dataIso: string) {
 
 function Contagem({ data, rotulo }: { data: string; rotulo: string }) {
   const n = diasAte(data)
+  if (n < 0) return null // data que já passou não vira contagem
   const texto = n > 1 ? `Faltam ${n} dias` : n === 1 ? 'É amanhã' : n === 0 ? 'É hoje' : 'Já passou'
   return (
     <p className="inline-flex flex-wrap items-center gap-2 rounded-lg bg-destaque-claro px-3 py-1.5 text-sm text-texto">
@@ -81,7 +82,7 @@ function Plano({ plano, trilha, progresso, irPara, irParaPagina }: { plano: Etap
             {etapa.blocos.map((b) => {
               const alvo = b.alvo
               const dia = alvo?.unidade ? trilha.dias.find((d) => d.numero === alvo.unidade) : undefined
-              const feito = dia ? contarConcluidos(itensDoDia(dia), progresso) === itensDoDia(dia).length : false
+              const feito = dia ? contarConcluidos(itensDoDia(dia, trilha.foco), progresso) === itensDoDia(dia, trilha.foco).length : false
               const abrir = alvo
                 ? () => (alvo.pagina ? irParaPagina(alvo.pagina) : alvo.unidade ? irPara(alvo.unidade, alvo.item) : undefined)
                 : undefined
@@ -112,7 +113,7 @@ function Plano({ plano, trilha, progresso, irPara, irParaPagina }: { plano: Etap
 }
 
 function CartaoUnidade({ d, trilha, progresso, irPara }: { d: Dia; trilha: Trilha; progresso: Progresso } & Pick<Navegacao, 'irPara'>) {
-  const ids = itensDoDia(d)
+  const ids = itensDoDia(d, trilha.foco)
   const feitosDia = contarConcluidos(ids, progresso)
   const completo = feitosDia === ids.length
   const pendentes = requisitosPendentes(d, trilha.dias, progresso)
@@ -137,7 +138,7 @@ function CartaoUnidade({ d, trilha, progresso, irPara }: { d: Dia; trilha: Trilh
         </span>
         <span className="mt-0.5 block font-display text-2xl font-bold text-texto transition-colors group-hover:text-destaque">{d.titulo}</span>
         <span className="mt-1 block text-suave">{d.resumo}</span>
-        {pendentes.length > 0 && !completo && (
+        {pendentes.length > 0 && !completo && trilha.foco !== 'exercicios' && (
           <span className="mt-1.5 block text-sm text-amber-700 escuro:text-amber-300">
             Antes: {pendentes.map((p) => `${trilha.textos.unidade} ${p.numero}`).join(', ')}
           </span>
@@ -155,7 +156,7 @@ function CartaoUnidade({ d, trilha, progresso, irPara }: { d: Dia; trilha: Trilh
 
 export default function Inicio({ usuario, trilha, progresso, irPara, irParaPagina }: { usuario: Usuario; trilha: Trilha; progresso: Progresso } & Navegacao) {
   const dias = trilha.dias
-  const todos = dias.flatMap(itensDoDia)
+  const todos = dias.flatMap((d) => itensDoDia(d, trilha.foco))
   const feitos = contarConcluidos(todos, progresso)
   const primeiroNome = usuario.nome.split(' ')[0]
   const t = trilha.textos
@@ -173,10 +174,22 @@ export default function Inicio({ usuario, trilha, progresso, irPara, irParaPagin
           </div>
           <div className="flex flex-col items-center gap-2 self-center">
             <Liquido pct={(feitos / todos.length) * 100} tamanho={168} texto={`${feitos}`} subtexto={`de ${todos.length}`} />
-            <span className="text-sm text-suave">itens concluídos</span>
+            <span className="text-sm text-suave">{trilha.foco === 'exercicios' ? 'exercícios resolvidos' : 'itens concluídos'}</span>
           </div>
         </div>
         <Continuar trilha={trilha} progresso={progresso} irPara={irPara} />
+        {trilha.foco === 'exercicios' && trilha.paginas?.some((p) => p.id === 'praticar') && (
+          <button
+            onClick={() => irParaPagina('praticar')}
+            className="group -mt-6 flex w-full cursor-pointer flex-col gap-1 rounded-2xl border border-borda bg-superficie p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-destaque hover:shadow-md sm:flex-row sm:items-center sm:justify-between"
+          >
+            <span>
+              <span className="block font-display text-xl font-bold text-texto group-hover:text-destaque">Treino livre</span>
+              <span className="block text-suave">Todos os exercícios num lugar só: escolha o tópico e o nível, ou treine um por vez, sorteado.</span>
+            </span>
+            <span className="shrink-0 font-medium text-destaque">Abrir o treino →</span>
+          </button>
+        )}
       </header>
 
       <Secao titulo={t.tituloComoUsar} subtitulo={t.subtituloComoUsar}>
@@ -195,8 +208,11 @@ export default function Inicio({ usuario, trilha, progresso, irPara, irParaPagin
 
       {trilha.plano && (
         <Secao
-          titulo="Plano até a prova"
-          subtitulo="A sequência recomendada, já dividida pelo tempo que resta. Fundamentos primeiro; o simulado fecha o ciclo e mostra o que revisar."
+          titulo={trilha.textoPlano?.titulo ?? "Plano até a prova"}
+          subtitulo={
+            trilha.textoPlano?.subtitulo ??
+            "A sequência recomendada, já dividida pelo tempo que resta. Fundamentos primeiro; o simulado fecha o ciclo e mostra o que revisar."
+          }
         >
           <Plano plano={trilha.plano} trilha={trilha} progresso={progresso} irPara={irPara} irParaPagina={irParaPagina} />
         </Secao>

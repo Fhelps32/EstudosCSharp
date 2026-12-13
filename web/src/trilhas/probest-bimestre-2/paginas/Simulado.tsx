@@ -73,7 +73,7 @@ export default function Simulado({ trilha, progresso, onAlterar, irPara }: Props
     if (statusDe(progresso, ID_PROGRESSO) === 'NaoComecei') onAlterar(ID_PROGRESSO, 'Fazendo')
   }
 
-  const vereditos: Record<string, Veredito> = Object.fromEntries(questoes.map((q) => [q.id, corrigir(q.resposta, respostas[q.id])]))
+  const vereditos: Record<string, Veredito> = Object.fromEntries(questoes.map((q) => [q.id, corrigir(q.resposta, respostas[q.id], { rotulo: q.enunciado, metodo: q.metodo })]))
   const respondidas = questoes.filter((q) => (respostas[q.id] ?? '').trim() !== '').length
   const acertos = questoes.filter((q) => vereditos[q.id].tipo === 'certo').length
 
@@ -200,6 +200,22 @@ export default function Simulado({ trilha, progresso, onAlterar, irPara }: Props
                       <div className="rounded-xl border-l-4 border-rose-500 bg-rose-500/10 px-4 py-2.5 text-[0.95rem]">
                         <span className="font-semibold">O que aconteceu: </span>
                         <Md linha texto={v.armadilha?.explicacao ?? v.porQueNao ?? ''} />
+                      </div>
+                    )}
+                    {v.tipo === 'errado' && !v.armadilha && !v.porQueNao && (
+                      <div className="rounded-xl border-l-4 border-rose-500 bg-rose-500/10 px-4 py-2.5 text-[0.95rem]">
+                        <span className="font-semibold">Onde pode estar o erro: </span>
+                        {v.palpites && v.palpites.length > 0 ? (
+                          <ul className="mt-1 list-disc space-y-1 pl-5">
+                            {v.palpites.map((p) => (
+                              <li key={p}>
+                                <Md linha texto={p} />
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <span>não é um erro típico; compare a sua conta com o comentário abaixo, etapa por etapa.</span>
+                        )}
                       </div>
                     )}
                     <div className="text-[0.95rem] leading-relaxed">

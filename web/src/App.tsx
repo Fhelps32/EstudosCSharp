@@ -373,7 +373,7 @@ function Guia({ usuario, onSair, onTema, aoExpirar }: GuiaProps) {
                 recolhido={recolhido}
                 titulo={`${unidade} ${d.numero}: ${d.titulo}`}
                 onClick={() => irPara(d.numero)}
-                icone={<Liquido pct={pctDia(d, progresso)} tamanho={24} borda={14} texto={String(d.numero)} fonte={100} />}
+                icone={<Liquido pct={pctDia(d, progresso, trilha.foco)} tamanho={24} borda={14} texto={String(d.numero)} fonte={100} />}
               >
                 {d.titulo}
               </ItemMenu>

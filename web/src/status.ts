@@ -1,4 +1,4 @@
-import type { Dia, Progresso, Status } from './tipos.ts'
+import type { Dia, Progresso, Status, Trilha } from './tipos.ts'
 
 export const STATUS: Record<Status, { rotulo: string; ponto: string }> = {
   NaoComecei: { rotulo: 'Não comecei', ponto: 'bg-borda' },
@@ -25,13 +25,17 @@ export const atividadesDoDia = (dia: Dia): Atividade[] => [
   ...(dia.exercicios ?? []).map((e) => ({ id: e.id, titulo: e.titulo, ancora: `t-${e.id}` })),
 ]
 
-export const itensDoDia = (dia: Dia) => [idLicao(dia), ...atividadesDoDia(dia).map((a) => a.id)]
+// Com o foco em exercícios (quem já estudou a matéria), a unidade conta só os exercícios; a lição vira consulta.
+export const itensDoDia = (dia: Dia, foco?: Trilha['foco']) => {
+  const atividades = atividadesDoDia(dia).map((a) => a.id)
+  return foco === 'exercicios' && atividades.length > 0 ? atividades : [idLicao(dia), ...atividades]
+}
 
 export const contarConcluidos = (ids: string[], progresso: Progresso) =>
   ids.filter((id) => statusDe(progresso, id) === 'Concluido').length
 
-export function pctDia(dia: Dia, progresso: Progresso) {
-  const ids = itensDoDia(dia)
+export function pctDia(dia: Dia, progresso: Progresso, foco?: Trilha['foco']) {
+  const ids = itensDoDia(dia, foco)
   return (contarConcluidos(ids, progresso) / ids.length) * 100
 }
 
@@ -41,9 +45,10 @@ export interface Proximo {
 }
 
 // O que fazer agora: primeiro algo em andamento; senão, o primeiro item não começado (lição antes das tarefas).
-export function proximoPasso(dias: Dia[], progresso: Progresso): Proximo | null {
+// Com o foco em exercícios, só os exercícios entram na conta.
+export function proximoPasso(dias: Dia[], progresso: Progresso, foco?: Trilha['foco']): Proximo | null {
   const todos = dias.flatMap((d) => [
-    { dia: d, atividade: null, id: idLicao(d) },
+    ...(foco === 'exercicios' && atividadesDoDia(d).length > 0 ? [] : [{ dia: d, atividade: null, id: idLicao(d) }]),
     ...atividadesDoDia(d).map((a) => ({ dia: d, atividade: a, id: a.id })),
   ])
   const achado =

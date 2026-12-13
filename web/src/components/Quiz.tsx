@@ -47,7 +47,14 @@ export default function Quiz({ perguntas }: { perguntas: Pergunta[] }) {
                   escolhida === p.correta ? 'border-emerald-500 bg-emerald-500/10' : 'border-rose-500 bg-rose-500/10'
                 }`}
               >
-                <strong className="font-semibold">{escolhida === p.correta ? 'Isso! ' : 'Não é essa. '}</strong>
+                {escolhida === p.correta ? (
+                  <strong className="font-semibold">Isso! Por quê: </strong>
+                ) : (
+                  <p className="mb-1">
+                    <strong className="font-semibold">Não é essa. A certa é {String.fromCharCode(97 + p.correta)}) </strong>
+                    <Md linha texto={p.opcoes[p.correta]} />
+                  </p>
+                )}
                 <Md linha texto={p.explicacao} />
               </div>
             )}

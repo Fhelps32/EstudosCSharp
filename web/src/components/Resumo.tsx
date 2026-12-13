@@ -4,7 +4,7 @@ import Secao from './Secao.tsx'
 
 // Resumo do progresso: o que foi lido e feito, unidade por unidade.
 export default function Resumo({ trilha, progresso, irPara }: { trilha: Trilha; progresso: Progresso; irPara: (n: number, item?: string) => void }) {
-  const todos = trilha.dias.flatMap(itensDoDia)
+  const todos = trilha.dias.flatMap((d) => itensDoDia(d, trilha.foco))
   const contagem = Object.fromEntries(ORDEM_STATUS.map((s) => [s, todos.filter((id) => statusDe(progresso, id) === s).length]))
 
   return (

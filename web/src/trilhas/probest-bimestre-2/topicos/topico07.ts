@@ -186,7 +186,7 @@ Soma: $\frac{16}{16} = 1$. É o exemplo das 4 moedas da Aula 9.`,
       id: 't7-rifa',
       titulo: 'A rifa da formatura',
       nivel: 'avancado',
-      enunciado: 'Uma turma vende 200 bilhetes de rifa a R$ 5,00 cada. Será sorteado um único prêmio de R$ 600,00. Você compra um bilhete.',
+      enunciado: 'Uma turma vende 200 bilhetes de rifa a R\\$ 5,00 cada. Será sorteado um único prêmio de R\\$ 600,00. Você compra um bilhete.',
       itens: [
         {
           rotulo: 'a) Valor esperado do seu ganho líquido, em reais',
@@ -204,11 +204,11 @@ Soma: $\frac{16}{16} = 1$. É o exemplo das 4 moedas da Aula 9.`,
         },
         {
           rotulo: 'b) Preço do bilhete que tornaria a rifa um jogo justo (E = 0), em reais',
-          resposta: { tipo: 'numero', valor: 3, tolerancia: 0.01, exibir: 'R$ 3,00', armadilhas: [{ valor: 5, explicacao: 'Esse é o preço atual, com E = −2. Procure o preço c que faz E = 0.' }] },
+          resposta: { tipo: 'numero', valor: 3, tolerancia: 0.01, exibir: 'R\\$ 3,00', armadilhas: [{ valor: 5, explicacao: 'Esse é o preço atual, com E = −2. Procure o preço c que faz E = 0.' }] },
         },
         {
           rotulo: 'c) Quanto a turma arrecada, em média, por bilhete vendido?',
-          resposta: { tipo: 'numero', valor: 2, tolerancia: 0.005, exibir: 'R$ 2,00 (o oposto do seu E)', armadilhas: [{ valor: 5, explicacao: 'R$ 5,00 é o que entra por bilhete, mas a turma paga o prêmio. Lucro: (200 × 5 − 600)/200.' }] },
+          resposta: { tipo: 'numero', valor: 2, tolerancia: 0.005, exibir: 'R\\$ 2,00 (o oposto do seu E)', armadilhas: [{ valor: 5, explicacao: 'R\\$ 5,00 é o que entra por bilhete, mas a turma paga o prêmio. Lucro: (200 × 5 − 600)/200.' }] },
         },
       ],
       dicas: [
@@ -221,7 +221,7 @@ $$E(x) = 595 \cdot 0{,}005 + (-5) \cdot 0{,}995 = 2{,}975 - 4{,}975 = -2{,}00$$
 
 **b)** Com preço $c$: $E = \frac{600 - c}{200} - \frac{199c}{200} = \frac{600 - 200c}{200} = 3 - c$. $E = 0 \Rightarrow c = 3$.
 
-**c)** A turma ganha o que os compradores perdem: em média R$ 2,00 por bilhete. Conferindo: arrecada $200 \times 5 = 1000$, paga 600, lucro 400, e $\frac{400}{200} = 2$.
+**c)** A turma ganha o que os compradores perdem: em média R\$ 2,00 por bilhete. Conferindo: arrecada $200 \times 5 = 1000$, paga 600, lucro 400, e $\frac{400}{200} = 2$.
 
 **Outro caminho para (a).** $E = \frac{600}{200} - 5 = 3 - 5 = -2$: o valor esperado do prêmio menos o preço (que você paga sempre).`,
       metodo: 'Valor esperado com ganho líquido',

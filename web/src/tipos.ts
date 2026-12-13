@@ -60,6 +60,8 @@ export type Resposta =
 export interface ItemExercicio {
   rotulo: string // "a) Amplitude total", "Variância"...
   resposta: Resposta
+  // por que a resposta é essa (Markdown): aparece quando o aluno acerta e na correção do item
+  porque?: string
 }
 
 export interface Exercicio {
@@ -200,4 +202,8 @@ export interface Trilha {
   modulos?: Modulo[]
   prova?: { data: string; rotulo: string } // data ISO (AAAA-MM-DD)
   plano?: EtapaPlano[]
+  textoPlano?: { titulo: string; subtitulo: string } // título da seção do plano na página inicial
+  // 'exercicios': para quem já estudou a matéria. A página de cada unidade abre nos exercícios
+  // (a lição fica como consulta) e o "Próximo passo" aponta sempre para um exercício.
+  foco?: 'exercicios'
 }
